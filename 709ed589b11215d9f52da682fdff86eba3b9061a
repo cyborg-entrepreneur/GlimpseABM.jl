@@ -1,0 +1,5 @@
+Sync engine, suite, and tests to the July 20 production state (2026-07-23)
+
+Explanatory Audit Note (added 2026-12-15; original commit untouched):
+
+- **Exact scope:** Synced the public package to exact Round 2 July 20 ARC production parity (`flux_full_20260720_v1`), incorporating pure outstanding-capital crowding (`I/K`, `CROWDING_INDEX_BLEND = 0.0`), July 1 staleness-cull fix (`B1`), venture-panel causal telemetry, the 33-cell capacity-identification sweep (`scripts/run_capacity_identification_sweep.jl`), and the 9-cell post-hoc strategic counterfactual suite (`scripts/run_posthoc_strategic_counterfactuals.jl`). Full test suite: 1,728/1,728 passing.
