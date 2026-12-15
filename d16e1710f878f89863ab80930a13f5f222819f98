@@ -1,0 +1,9 @@
+Scrub review-process references and author identity for peer-review release (2026-07-23)
+
+Explanatory Audit Note (added 2026-12-15; original commit untouched):
+
+- **Exact diff verified:** 17 files changed, +48 / -51 lines; **0 logic lines modified**; all 1,525/1,525 tests unchanged.
+- **Exact edits performed (strictly double-blind anonymization):**
+  1. Removed `Author: David Townsend` from `src/GlimpseABM.jl` and set `Project.toml` authors to `["Anonymous (under peer review)"]`.
+  2. Renamed `Reviewer*` test harness modules/fixtures to `Robustness*` and removed dated `(review decision #N)` / `(review finding)` parentheticals from inline comments.
+- **Zero concealment of defects:** Every technical explanation of prior bugs remained verbatim in the codebase—including v2.3 silent-zero action-key mismatches (`test/test_action_keys.jl`), degenerate `LogNormal` innovativeness (`src/config.jl`), and unreachable lifecycle excision (`src/market.jl`, `src/models.jl`).
