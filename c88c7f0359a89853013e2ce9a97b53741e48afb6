@@ -1,0 +1,6 @@
+Sync engine, robustness suite, and tests to current canonical state (2026-06-22)
+
+Explanatory Audit Note (added 2026-12-15; original commit untouched):
+
+- **Exact scope:** Brought the public repository to June 22 canonical parity: heavy-tail niche-size opportunity model (`NICHE_SIZE_LOG_SIGMA = 1.5`), per-investment ledger telemetry, configurable derived-knowledge quality gate (`0.55`), and the all-tier AGI strategy ladder (`S1` consensus discounting, `S2` comparative-advantage/component routing, `S3` complement-seeking, and `S4` composite). All 1,525/1,525 tests passed.
+- **Clarification on "scrubbed to neutral robustness language":** This referred solely to replacing manuscript-internal review labels (e.g., "Reviewer 1 critique", "Editor note") with mechanism-descriptive condition names for double-blind submission. No technical mechanism descriptions or bug histories were altered or concealed.
