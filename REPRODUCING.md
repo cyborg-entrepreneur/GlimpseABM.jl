@@ -6,9 +6,9 @@ This guide documents exact launch settings and verification commands for the **c
 
 ## 1. Certified Round 3 Production Package (`flux_r3_20261213_v2`)
 
-All five ARC production suites execute from a single frozen `src/` tree (`82ac982`) across **50 paired held-out markets** (`BASE_SEED = 20260425`, seeds `20260426–20260475`, `N_AGENTS = 1000`, `N_ROUNDS = 60`), totaling **8,900 paired markets** (`8,900,000` founder histories):
+All five ARC production suites execute from a single frozen `src/` tree (`82ac982` in the development monorepo; byte-identical `17/17` `src/*.jl` files here in standalone `GlimpseABM.jl`) across **50 paired held-out markets** (`BASE_SEED = 20260425`, seeds `20260426–20260475`, `N_AGENTS = 1000`, `N_ROUNDS = 60`), totaling **8,800 paired markets** (`8,800,000` founder histories):
 
-1. **Expanded fixed-tier robustness battery (`expanded` preset):** 82 fixed mixed-tier conditions (`80` unique Holm-family contrasts + 2 saturation-verification probes) + 1 emergent baseline = 83 conditions (`4,150` markets).
+1. **Expanded fixed-tier robustness battery (`expanded` preset):** 86 fixed mixed-tier conditions (`84` unique Holm-family contrasts + 2 saturation-verification probes; `79 / 84` Holm-significantly negative) + 1 emergent baseline = 87 conditions (`4,350` markets).
 2. **Endogenous adoption & addenda (`adoption` preset):** 14 conditions (`700` markets).
 3. **Capacity-identification grid:** 33 cells (`1,650` markets).
 4. **Post-hoc strategic counterfactuals:** 9 cells matched to simultaneous `POSTHOC_BASELINE` (`450` markets).
@@ -27,7 +27,7 @@ export OPTION_B_TAIL=off HEAVY_TAIL_RETURNS=off
 export RUN_TAG=flux_r3_20261213_v2
 unset CONDITIONS DRY_RUN
 
-# Suite 1: Expanded fixed-tier robustness battery (83 conditions x 50 seeds)
+# Suite 1: Expanded fixed-tier robustness battery (87 conditions x 50 seeds)
 SUITE_PRESET=expanded VENTURE_PANEL=1 \
   OUTPUT_DIR=results/reviewer_robustness_flux_r3_${RUN_TAG} \
   julia --threads=auto --project=. scripts/run_reviewer_robustness_suite.jl
@@ -68,10 +68,10 @@ Add `DRY_RUN=1` to any driver above to verify condition configuration builds wit
 
 All certified Round 3 summary tables, provenance records, SHA-256 source/output digests, cross-architecture seed-replay results, choice-set probe tables, and third-order sweep outputs are archived under [`manifests/r3_20261213_v2/`](manifests/r3_20261213_v2/):
 
-- `VERIFICATION_MANIFEST.md` — human-readable summary of all 8 verification gates.
+- `VERIFICATION_MANIFEST.md` — verbatim human-readable summary of all 8 verification gates from the certified monorepo audit (`8,800` paired markets).
 - `r3_numbers_registry.json` — single-source machine-readable registry of every certified 50-seed headline and robustness statistic.
 - `results_r3_arc_manifest.json` — SHA-256 cryptographic hashes of all 89 raw ARC CSVs and 44 generated manuscript exhibits.
-- `seed_replay_verification.csv` — 88/88 live cross-architecture replay checks (macOS ARM64 vs. ARC Linux x86_64; 66/88 bit-exact, `max |Δsurv| = 0.00e+00`, `max |ΔVC| = 1.67e-16`).
+- `seed_replay_verification.csv` — 88/88 live cross-architecture replay checks (macOS ARM64 vs. ARC Linux x86_64; 66/88 bit-exact, `max |Δsurv| = 0.00e+00`, `max |ΔVC| = 1.11e-16`). Note that `runtime_commit = 82ac982` identifies the canonical development-monorepo commit from which ARC executed; all 17 `src/*.jl` files in standalone `GlimpseABM.jl` are SHA-256 byte-identical to `82ac982`.
 - `provenance_validation.csv` — 72/72 provenance lock checks (`git_commit = 82ac982`, `git_code_dirty = false`).
 - `third_order_share_sweep/third_order_share_sweep_summary.csv` — 17-cell × 30-seed strategic diffusion & Frontier adoption-share threshold sweep.
 
@@ -109,6 +109,6 @@ Historical Round 2 condition manifests are preserved untouched in [`manifests/r2
 
 ## 4. Design Membership & Inference Rules
 
-- For the main causal survival battery (`expanded` preset), always filter `design == "fixed_mixed"` before computing Holm–Bonferroni adjustments (excluding `EMERGENT_ADOPTION_BASELINE`, which has `design == "emergent"`). Within the 82 fixed-tier conditions, two bit-identical saturation-verification probes (`DOSE_S1_FRONTIER_2X`, `DOSE_S1_FRONTIER_MAXX`) are deduplicated so the unique Holm family size is **80**.
+- For the main causal survival battery (`expanded` preset), always filter `design == "fixed_mixed"` before computing Holm–Bonferroni adjustments (excluding `EMERGENT_ADOPTION_BASELINE`, which has `design == "emergent"`). In Round 3 (`flux_r3_20261213_v2`), the 86 fixed-tier conditions contain two bit-identical saturation-verification probes (`DOSE_S1_FRONTIER_2X`, `DOSE_S1_FRONTIER_MAXX`) deduplicated from the family, giving a unique Holm family size of **84** (`79 / 84` Holm-significantly negative; historical Round 2 July 20 had `82` fixed / `80` unique prior to adding the 4 Round 3 AI-error/noise ablations).
 - Terminal wealth (`net_worth`) uses `wealth_valuation = "zero_recovery_at_exit"` (unsettled in-flight investments have zero recovery upon firm failure); legacy `historical_book_*` columns are retained separately for comparison.
 - Founder columns `terminal_innovativeness`, `terminal_competence`, and `terminal_ai_trust` are learned end-state traits and must not be used as baseline pre-treatment covariates.
