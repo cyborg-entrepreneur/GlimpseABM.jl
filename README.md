@@ -110,6 +110,7 @@ manifests/
   r2_20260720_v1/                 # Preserved historical Round 2 (July 20, 2026) manifests
 audit/
   README.md                       # Chronological index, sign-off table & 4 non-blocking Should Fix items
+  COMMIT_HISTORY_NOTES.md         # Diff-verified explanatory notes for key historical commits (mirrors git notes)
   r3_codex_audit_20261213/        # Blind cross-family Codex initial audit prompts & raw reports
   r3_codex_reaudit_20261213/      # Post-remediation Codex re-audit prompts & 0-Blocking sign-offs
 docs/

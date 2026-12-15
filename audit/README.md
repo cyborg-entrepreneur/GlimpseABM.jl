@@ -4,6 +4,7 @@ This directory archives the **verbatim, unedited** prompts and reports from our 
 
 - **Auditor:** OpenAI Codex CLI `0.177.3` (`gpt-6-astra`, `reasoning_effort = xhigh`, `-s read-only`), run strictly blind to all simulation outputs (`results/`), generated exhibits (`manuscript/generated/`, `manuscript/figures/`), and manuscript `.docx` drafts.
 - **Verbatim Authenticity Note:** All prompt and report files inside `r3_codex_audit_20261213/` and `r3_codex_reaudit_20261213/` are archived **unedited** exactly as emitted on December 13, 2026. As a result, clickable file links inside those raw transcripts reflect the author's local monorepo path (`/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/...`) and local audit-playbook path (`~/.codex/skills/...`); each referenced relative path (`src/...`, `scripts/...`, `test/...`) maps 1-to-1 to this repository.
+- **Historical Commit Explanatory Notes:** See [`COMMIT_HISTORY_NOTES.md`](COMMIT_HISTORY_NOTES.md) (also attached verbatim to each commit via native `git notes` under `refs/notes/commits` and GitHub Commit Comments) for line-verified explanations of key historical commits (`6f5f839`, `c88c7f0`, `d16e171`, `ef5d773`, `709ed58`, `8215a12`, `89a2298`, `efa08c2`) with zero history rewriting.
 
 ---
 
