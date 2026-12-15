@@ -1,0 +1,8 @@
+Sync certified Round 3 canonical engine (tag v3-r3-certified-2026-12-13)
+
+Explanatory Audit Note (added 2026-12-15; original commit untouched):
+
+- **Exact scope:** Synced the complete certified Round 3 package onto `main` after fast-forward merging `v2-r2-submitted-2026-07-23` (`8215a12`):
+  1. All 17 `src/*.jl` files are **100% byte-identical (SHA-256 verified)** to canonical ARC production commit `82ac982` (`RUN_TAG = flux_r3_20261213_v2`), incorporating all 8 September 2026 fixes, December Issues #1–#6 (`3e9d306`), the audited strategic-anticipation tool-symmetry layer (`7b42300`), and all 19 blind cross-family Codex audit blockers + 6 deeper NF simultaneous-isolation edge cases (`82ac982`).
+  2. Verified 3,080/3,080 Julia tests + 16/16 Python unittest checks, 5/5 blind Codex re-audit (`0 Blocking`; 4 minor non-blocking `Should Fix` items documented in `audit/README.md`), and 88/88 cross-architecture live seed replay (`max |Δsurv| = 0.00e+00`).
+  3. Preserved July R2 manifests untouched in `manifests/r2_20260720_v1/`, added certified R3 manifests + 17-cell 30-seed third-order diagnostic sweep in `manifests/r3_20261213_v2/`, and archived verbatim blind Codex prompts/reports in `audit/`.
