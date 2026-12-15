@@ -1,0 +1,107 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+ENV/
+env/
+.venv/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+
+# Profiling
+*.prof
+
+# Simulation results (large, regeneratable)
+results/
+*_results/
+*_results_*/
+*_sweep/
+*_analysis_*/
+output/
+
+# Archive (development files)
+.archive/
+
+# Generated outputs
+*.arrow
+*.jld2
+*.log
+*.pdf
+*.png
+
+# Temporary files
+tmp_*/
+*.tmp
+*.bak
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb_checkpoints/
+
+# Local configuration overrides
+local_*.json
+*.local.json
+
+# Julia artifacts
+*.jl.cov
+*.jl.mem
+deps/deps.jl
+deps/build.log
+
+# Test artifacts
+test/output/
+
+# Credentials and secrets (safety)
+.env
+.env.*
+*.pem
+*.key
+*secret*
+*credential*
+
+# Working/scratch files (not for public repo)
+RESULTS_SECTION_UPDATED.md
+GLIMPSE_Diagnostic_Report.md
+create_table6_refutation*.py
+Table2_combined.*
+*.aux
