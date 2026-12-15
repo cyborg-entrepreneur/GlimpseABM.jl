@@ -1,0 +1,6 @@
+Fix author initial in theory-citation docstring (Rady, R. -> Rady, J.) (2026-07-23)
+
+Explanatory Audit Note (added 2026-12-15; original commit untouched):
+
+- **Exact diff:** Single-character docstring correction in `src/GlimpseABM.jl:11` (`Rady, R.` -> `Rady, J.`).
+- **Round 3 SHA-256 note:** In Round 3 (`efa08c2`, tag `v3-r3-certified-2026-12-13`), all 17 `src/*.jl` files were synced byte-for-byte identically from canonical ARC production commit `82ac982` so every `src/` SHA-256 hash matches the 50-seed ARC execution identically. Because preserving exact `82ac982` byte parity took precedence over post-freeze comment edits, `src/GlimpseABM.jl:11` retains `82ac982`'s verbatim docstring while `README.md` and `Project.toml` carry the corrected `Rady, J.` / `Judy Rady`.
