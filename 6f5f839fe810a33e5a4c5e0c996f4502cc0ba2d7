@@ -1,0 +1,7 @@
+Initial public release (2026-05-28)
+
+Explanatory Audit Note (added 2026-12-15; original commit untouched):
+
+- **Exact scope:** First standalone Julia-only public export from the development repository (`Glimpse_ABM`) containing 15 core `src/*.jl` files, 4 experiment/exhibit scripts, `Project.toml`/`Manifest.toml`, and the initial regression test suite.
+- **Predecessor state:** Exported immediately after sunsetting the early Python prototype (`de3c709`) and completing the May 27 observable-only refactor (`5abb7ef`–`18784f0`), which removed legacy direct pro-AI tier bonuses so AI capability acted exclusively through observable information primitives.
+- **Lineage:** For the exact untouched January 2026 Round 1 codebase (including early Python + Julia files), see archival tag `v1-published-results-2026-01-31` (`89a2298`).
