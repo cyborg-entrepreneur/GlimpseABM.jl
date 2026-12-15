@@ -1,0 +1,6 @@
+Archive exact Round 1 (January 2026) codebase (tag v1-published-results-2026-01-31)
+
+Explanatory Audit Note (added 2026-12-15; original commit untouched):
+
+- **Exact scope:** Orphan archival branch (`archive/v1-published-results-2026-01-31`) and annotated tag (`v1-published-results-2026-01-31`) containing all 86 files (2.37 MB) copied 100% verbatim from private commit `6179270` (`git archive v1-published-results-2026-01-31`).
+- **Intentionally unedited:** Preserved without scrubbing so editors can audit the exact January 2026 submission state—including early January 2026 AI-drafted working memos (`START_HERE.md`, `ICC_ANALYSIS_CORRECTED.md`, `STATISTICAL_IMPLEMENTATION_COMPLETE.md`, `RUN_LEVEL_ANALYSIS_IMPLEMENTATION.md`) and an earlier AMJ submission draft template (`MANUSCRIPT_STATISTICAL_LANGUAGE.md`).
