@@ -1,0 +1,21 @@
+You are performing a final blind, read-only cross-family certification check of the Julia GlimpseABM codebase at /Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia.
+
+STRICT BLINDNESS RULE: Do NOT read anything inside results/, manuscript/generated/, manuscript/figures/, .audit-runs/, or any .docx files. Inspect ONLY source code (src/, scripts/, test/).
+
+DIMENSION: strategic-layer-symmetry (Final Certification Check)
+
+Documented design boundary (do NOT flag as blocking):
+- SB conditions intentionally set SEQUENTIAL_DECISIONS_ENABLED=true and SOCIAL_PROOF_WEIGHT=0.25.
+- NF conditions set SEQUENTIAL_DECISIONS_ENABLED=false and SOCIAL_PROOF_WEIGHT=0.0 and must exhibit zero same-round peeking.
+
+Verify specifically that all 4 previously open NF simultaneous-isolation items are CLOSED and no new Blocking defects exist:
+1. B1: opportunity_discovery_probability in src/market.jl uses TS_ROUND_START_SIGNAL / TS_ROUND_START_LOAD; step! in src/simulation.jl snapshots both whenever !sequential_enabled || TOOL_SYMMETRY_ENABLED || DECISION_CROWDING_AVERSION_WEIGHT > 0.0.
+2. B2: review_and_pivot_investments! in src/agents.jl reads TS_ROUND_START_LOAD (not live opp.total_invested), and _execute_invest! computes NF capacity_saturation_at_entry from TS_ROUND_START_LOAD + invest_amount.
+3. B3: _observable_opportunity_signal / _observable_information_context in src/uncertainty.jl read TS_ROUND_START_LOAD via config=env.config.
+4. B4: Same-round pivot disconfirmations in src/agents.jl & src/uncertainty.jl are tagged mid_round_pivot=true, do not evict pre-round history during Phase 3, are excluded from Phase 3 perceive_uncertainty on the same round, and are trimmed/included in Phase 6 measure_uncertainty_state!.
+5. Verify SF-1 (subnormal nextfloat(0.0) temperature argmax in src/agents.jl) and test_tool_symmetry_strategic.jl assertions.
+
+Output concise Markdown:
+- Verdict: PASS (0 Blocking) or FAIL (N Blocking)
+- Table of B1–B4 & SF-1 status (CLOSED / STILL OPEN) with file:line citations
+- Any new Blocking findings (if any).

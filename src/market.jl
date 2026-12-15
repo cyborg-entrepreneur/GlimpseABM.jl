@@ -598,9 +598,12 @@ function step!(
 
         crowding_index = share_invest^2 + share_innovate^2 + share_explore^2 + share_maintain^2
 
-        # Calculate behavioral AI usage share. Placebo labels can remain
-        # non-none for grouping while action["ai_used"] suppresses AI dynamics.
-        ai_usage_share = count(action_counts_as_ai_use, agent_actions) / max(1, total_actions)
+        # Calculate behavioral AI usage share. Placebo labels (both sham-label
+        # and equalized-information controls) do not register as AI use.
+        ai_usage_share = count(
+            a -> has_ai_info_advantage(market.config, action_behavior_ai_level(a)),
+            agent_actions,
+        ) / max(1, total_actions)
 
         market.crowding_metrics = Dict(
             "crowding_index" => crowding_index,
@@ -776,7 +779,7 @@ This is an opportunity property, not an AI-tier penalty. Frontier AI can search
 the signal space much more intensely, but opportunities with little external
 trace remain hard to infer because there is little evidence to condition on.
 """
-function opportunity_signal_strength(opp::Opportunity)::Float64
+function opportunity_signal_strength(opp::Opportunity; invested_override::Union{Nothing,Float64}=nothing)::Float64
     complexity = clamp(Float64(opp.complexity) / 2.0, 0.0, 1.0)
     novelty = clamp(Float64(opp.novelty_score), 0.0, 1.0)
     combo_unc = clamp(Float64(opp.combination_uncertainty), 0.0, 1.0)
@@ -790,7 +793,8 @@ function opportunity_signal_strength(opp::Opportunity)::Float64
     )
 
     capacity = max(Float64(opp.capacity), Float64(opp.capital_requirements) * 10.0, 1.0)
-    invested_trace = 1.0 - exp(-max(0.0, Float64(opp.total_invested)) / capacity)
+    invested_val = isnothing(invested_override) ? Float64(opp.total_invested) : invested_override
+    invested_trace = 1.0 - exp(-max(0.0, invested_val) / capacity)
     competition_trace = 1.0 - exp(-max(0.0, Float64(opp.competition)) / 1.5)
     impact_trace = 1.0 - exp(-max(0.0, Float64(opp.market_impact)) / 3.0)
     market_trace = 0.45 * invested_trace + 0.35 * competition_trace + 0.20 * impact_trace
@@ -843,7 +847,16 @@ function opportunity_discovery_probability(
         return 0.0
     end
 
-    signal = opportunity_signal_strength(opp)
+    # Use start-of-round signal/load snapshot when active (NF simultaneous /
+    # tool-symmetry / DCAW) so private discovery never peeks at earlier
+    # same-round rival commitments.
+    signal = if haskey(market.config.TS_ROUND_START_SIGNAL, opp.id)
+        market.config.TS_ROUND_START_SIGNAL[opp.id]
+    elseif haskey(market.config.TS_ROUND_START_LOAD, opp.id)
+        opportunity_signal_strength(opp; invested_override=market.config.TS_ROUND_START_LOAD[opp.id])
+    else
+        opportunity_signal_strength(opp)
+    end
     search_capacity = _agent_search_capacity(market.config, agent, ai_level)
     knowledge_fit = 0.05 + 0.95 * clamp(sector_knowledge, 0.0, 1.0)
     intensity = 0.012 * signal * search_capacity * knowledge_fit

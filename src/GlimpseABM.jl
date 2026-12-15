@@ -8,7 +8,7 @@ Theoretical Foundation
 ----------------------
 This model operationalizes concepts from:
 
-    Townsend, D. M., Hunt, R. A., Rady, J., Manocha, P., & Jin, J-H. (2025).
+    Townsend, D. M., Hunt, R. A., Rady, R., Manocha, P., & Jin, J-H. (2025).
     Are the futures computable? Knightian uncertainty & artificial intelligence.
     Academy of Management Review, 50(2), 415-440.
 
@@ -18,7 +18,7 @@ The four dimensions of Knightian uncertainty modeled are:
 3. Agentic Novelty - Genuinely new possibilities from creative action
 4. Competitive Recursion - Strategic interdependence effects
 
-
+Author: David Townsend
 License: MIT
 """
 module GlimpseABM
@@ -151,7 +151,7 @@ export charge_subscription_installment!, apply_subscription_carry!
 
 # Exports - Utility functions
 export stable_sigmoid, safe_exp, safe_mean, fast_mean
-export behavior_ai_level, counts_as_ai_use
+export behavior_ai_level, counts_as_ai_use, has_ai_info_advantage
 export action_counts_as_ai_use, action_behavior_ai_level
 export normalize_ai_label, compute_hhi, compute_gini
 export perceive_uncertainty, measure_uncertainty_state!, get_uncertainty_state

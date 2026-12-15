@@ -6,7 +6,7 @@ push!(LOAD_PATH, joinpath(@__DIR__, "..", "src"))
 using GlimpseABM
 
 module RobustnessSuiteHarness
-include(joinpath(@__DIR__, "..", "scripts", "run_robustness_suite.jl"))
+include(joinpath(@__DIR__, "..", "scripts", "run_reviewer_robustness_suite.jl"))
 end
 
 const RRH = RobustnessSuiteHarness

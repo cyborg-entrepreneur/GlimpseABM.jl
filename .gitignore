@@ -1,3 +1,7 @@
+# Python
+__pycache__/
+*.py[cod]
+
 # Julia artifacts
 *.jl.cov
 *.jl.mem

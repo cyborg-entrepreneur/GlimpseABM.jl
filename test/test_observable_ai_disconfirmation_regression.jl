@@ -337,10 +337,13 @@ end
     @test stats.ai_rate == 0.0
     @test stats.excess_ai_rate == 0.0
 
-    # No AI-trust learning or hallucination-penalty mechanics for no-AI agents.
+    # No AI-trust or AI hallucination-experience updates for no-AI agents, while
+    # symmetric human-learning knowledge revision and rolling forecast accuracy
+    # DO update identically to AI tiers when ENABLE_FORECAST_MISS_LEARNING=true.
     @test agent.ai_learning.hallucination_experiences["market_analysis"] == 0
     @test agent.ai_learning.domain_trust["market_analysis"] == 0.5
-    @test agent.resources.knowledge["retail"] == 0.8
+    @test !isempty(agent.ai_learning.accuracy_estimates["market_analysis"])
+    @test agent.resources.knowledge["retail"] < 0.8
 end
 
 println("Observable AI disconfirmation tests passed.")

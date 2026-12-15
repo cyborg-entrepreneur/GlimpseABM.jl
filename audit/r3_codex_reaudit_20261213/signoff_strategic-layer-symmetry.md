@@ -1,0 +1,9 @@
+**Verdict: FAIL (1 Blocking)**
+
+- **Residual B2: CLOSED.** Before decisions, `step!` snapshots both load and signal for all alive agents’ active opportunities, including culled ones ([src/simulation.jl:827](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/src/simulation.jl:827)). Pivot review consumes the frozen load ([src/agents.jl:2303](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/src/agents.jl:2303)).
+
+- **NF Innovation Reuse Isolation: STILL OPEN.** Both production calls use `round - 1`, but same-round recording updates `combination_last_round`, which the lookback filter reads live ([src/innovation.jl:93](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/src/innovation.jl:93), [src/innovation.jl:132](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/src/innovation.jl:132)). **Reproduced:** a signature recorded in round 1 is excluded with `max_round=9, lookback=2`; recording a rival’s round-10 use makes it eligible under that unchanged cutoff.
+
+- **Regression coverage: incomplete.** B2 exercises production `step!`, but lacks reversed-order and signal assertions ([test/test_tool_symmetry_strategic.jl:381](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/test/test_tool_symmetry_strategic.jl:381)). The four innovation assertions pass independently, but cover neither lookback mutation nor production call-site wiring ([test/test_tool_symmetry_strategic.jl:391](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/test/test_tool_symmetry_strategic.jl:391)).
+
+Only `src/` and `test/` were inspected; no files changed. The full regression run was blocked by Julia’s temporary-file requirement; the escalation request failed.

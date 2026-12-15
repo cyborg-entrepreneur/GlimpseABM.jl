@@ -252,6 +252,10 @@ function _evict_oldest_knowledge!(kb::KnowledgeBase)
                 delete!(kb.compatibility_cache, cache_key)
             end
         end
+        # Purge evicted IDs from every agent's knowledge set so stale IDs do not accumulate
+        for kset in values(kb.agent_knowledge)
+            delete!(kset, kid)
+        end
     end
 end
 
@@ -328,8 +332,8 @@ function ensure_starter_knowledge!(kb::KnowledgeBase, agent_id::Int;
         return
     end
 
-    # Add cross-domain knowledge
-    base_candidates = [k.id for k in values(kb.knowledge_pieces) if startswith(k.id, "base_")]
+    # Add cross-domain knowledge in deterministic sorted ID order
+    base_candidates = sort!([k.id for k in values(kb.knowledge_pieces) if startswith(k.id, "base_")])
     cross_domain = filter(kid -> !startswith(kid, "base_$(primary_domain)_") && !(kid in starter_set), base_candidates)
     if isempty(cross_domain)
         cross_domain = filter(kid -> !(kid in starter_set), base_candidates)
@@ -390,8 +394,8 @@ function get_accessible_knowledge(
         bonus += exploration_trait * 0.08
     end
 
-    # Get accessible pieces
-    accessible = [kb.knowledge_pieces[kid] for kid in agent_knowledge_ids if haskey(kb.knowledge_pieces, kid)]
+    # Get accessible pieces in deterministic ID order (avoid Set iteration order)
+    accessible = [kb.knowledge_pieces[kid] for kid in sort!(collect(agent_knowledge_ids)) if haskey(kb.knowledge_pieces, kid)]
 
     # Potentially discover new knowledge
     other_knowledge = [k for k in kb.knowledge_registry if !(k.id in agent_knowledge_ids)]
@@ -664,7 +668,8 @@ function apply_hallucination_penalty!(
     kb::KnowledgeBase,
     agent,  # EmergentAgent - untyped to avoid circular deps
     domain::String,
-    severity::Float64=0.2
+    severity::Float64=0.2;
+    update_ai_trust::Bool=true,
 )
     resources = agent.resources
     if isnothing(resources)
@@ -698,36 +703,40 @@ function apply_hallucination_penalty!(
         return
     end
 
-    # Apply penalty to target sector
-    penalty = clamp(0.1 + severity * 0.45, 0.1, 0.65)
+    # Bounded, symmetric forecast-miss calibration revision: trims over-reliance
+    # on a disconfirmed mental model without wiping out all four sectors or
+    # triggering round-by-round KnowledgeBase mass-pruning.
+    penalty = clamp(0.05 + severity * 0.20, 0.05, 0.30)
     knowledge_map[target_sector] = max(0.01, knowledge_map[target_sector] * (1.0 - penalty))
 
-    # Propagate lighter penalty to adjacent sectors
-    neighbor_penalty = penalty * 0.35
+    # Propagate lighter revision to adjacent sectors
+    neighbor_penalty = penalty * 0.25
     for sector in available_sectors
         if sector != target_sector
             knowledge_map[sector] = max(0.01, knowledge_map[sector] * (1.0 - neighbor_penalty))
         end
     end
 
-    # Reduce cognitive capabilities
+    # Modest cognitive capability revision
     if !isnothing(resources.capabilities)
         for key in ["uncertainty_management", "opportunity_evaluation"]
             if haskey(resources.capabilities, key)
-                resources.capabilities[key] = max(0.01, resources.capabilities[key] * (1.0 - penalty * 0.25))
+                resources.capabilities[key] = max(0.01, resources.capabilities[key] * (1.0 - penalty * 0.20))
             end
         end
     end
 
-    # Suppress domain trust in AI learning profile
+    # Suppress AI domain trust only when an AI tool was actually used
     ai_learning = agent.ai_learning
-    if !isnothing(ai_learning) && haskey(ai_learning.domain_trust, domain)
+    if update_ai_trust && !isnothing(ai_learning) && haskey(ai_learning.domain_trust, domain)
         ai_learning.domain_trust[domain] = max(0.0, ai_learning.domain_trust[domain] - penalty * 0.4)
     end
 
-    # Trigger targeted forgetting
-    current_level = agent.current_ai_level
-    forget_sector_knowledge!(kb, agent, target_sector, severity; ai_level=current_level)
+    # Trigger modest targeted forgetting only on genuinely severe misses
+    if severity > 0.5
+        current_level = agent.current_ai_level
+        forget_sector_knowledge!(kb, agent, target_sector, severity * 0.5; ai_level=current_level)
+    end
 end
 
 """

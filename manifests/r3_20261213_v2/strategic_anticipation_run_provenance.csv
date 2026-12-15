@@ -1,0 +1,20 @@
+parameter,value
+script,run_strategic_anticipation_suite.py
+generated_at,2026-12-13T15:53:14
+julia_version,julia version 1.11.3
+workers,32
+git_commit,82ac9826ec6ec2b69d9717e78d4e0bfae4b745bf
+git_branch,main
+git_dirty,true
+git_code_dirty,false
+tier_label_semantics,Internal key premium is displayed as frontier_ai in manuscript-facing columns.
+BASE_SEED,20260425
+CONDITIONS,all
+N_AGENTS,1000
+N_CONDITIONS,33
+N_ROUNDS,60
+N_RUNS,50
+REAL_OPS_MULT,1.85
+RUN_TAG,flux_r3_20261213_v2
+SUBMISSION_GIT_COMMIT,82ac9826ec6ec2b69d9717e78d4e0bfae4b745bf
+SUITE_SEED_MODE,paired

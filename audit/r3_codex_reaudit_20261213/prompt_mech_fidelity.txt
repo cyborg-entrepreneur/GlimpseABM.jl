@@ -1,0 +1,21 @@
+You are performing a blind, read-only cross-family verification re-audit of the Julia GlimpseABM codebase at /Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia.
+
+STRICT BLINDNESS RULE: Do NOT read anything inside results/, manuscript/generated/, manuscript/figures/, .audit-runs/, or any .docx files. Inspect ONLY source code (src/, scripts/, test/, manuscript/glimpse-model-v5.md).
+
+DIMENSION: mechanism-fidelity (Re-Audit)
+
+Context on explicitly documented tier-symmetric architectural choices (do NOT re-flag as Blocking):
+- uncertainty.jl:2308 environmental ignorance prior blends global macro knowledge coverage identically across all 4 tiers (original GLIMPSE macro-benchmark design).
+- innovation.jl:294-305 7% base combination reuse models imitation of observable market-wide prior innovations identically across all 4 tiers.
+
+Verify specifically:
+1. NO_INFORMATION_ADVANTAGE_FREE label invariance across src/uncertainty.jl, src/agents.jl, src/market.jl, src/simulation.jl, src/utils.jl: when all tiers share identical parameters to "none" (without setting SHAM_AI_LABELS_USE_NONE=true), are ALL behavioral, uncertainty, market-dynamics, disconfirmation, and AI-trust paths completely invariant to tier labels?
+2. Combination reuse signature integrity in src/innovation.jl (attempt_innovation!): are combination_signature and knowledge_components now guaranteed 100% consistent (no truncation mismatch and no stale signature stamp on fallback)?
+3. Container-layout determinism in src/agents.jl (_sample_sector_weighted) and src/knowledge.jl (get_accessible_knowledge): are Dict/Set keys sorted before indexing/iteration?
+4. manuscript/glimpse-model-v5.md lines 106, 122, 141: does the prose/math match the implemented pure-I/K baseline, immediate operating-bill exit rule, and scale-proportional lognormal forecast noise?
+5. Are there ANY remaining Blocking mechanism-fidelity bugs or tier-label leaks in src/?
+
+Output a structured Markdown report with:
+- Verdict: PASS (0 Blocking) or FAIL (N Blocking)
+- Verification of prior Blocking & Should Fix items (CLOSED / STILL OPEN) with file:line citations
+- Any new Blocking or Should Fix findings with exact file:line citations.

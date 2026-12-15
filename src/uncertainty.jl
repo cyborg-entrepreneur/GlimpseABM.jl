@@ -419,8 +419,20 @@ function _observable_ai_disconfirmation_records(env::KnightianUncertaintyEnviron
     return records
 end
 
-function _rolling_ai_signal_stats(env::KnightianUncertaintyEnvironment)
-    exposures = _observable_ai_disconfirmation_records(env)
+function _rolling_ai_signal_stats(
+    env::KnightianUncertaintyEnvironment;
+    exclude_mid_round_pivot_round::Union{Nothing,Int} = nothing,
+)
+    raw_exposures = _observable_ai_disconfirmation_records(env)
+    exposures = if isnothing(exclude_mid_round_pivot_round)
+        raw_exposures
+    else
+        [
+            rec for rec in raw_exposures
+            if !(Bool(get(rec, "mid_round_pivot", false)) &&
+                 Int(get(rec, "round", -1)) == exclude_mid_round_pivot_round)
+        ]
+    end
     window_size = min(100, env._ai_signal_history)
 
     recent = if isempty(exposures)
@@ -543,8 +555,9 @@ end
 """
 Once-per-round cache for `_rolling_ai_signal_stats`. The rolling stats are a
 pure function of the recorded exposure window. The cache lives on
-env.ai_uncertainty_signals and is keyed by (round, record count), so new
-mid-round exposures trigger a refresh.
+env.ai_uncertainty_signals and is keyed by (round, record count). The recording
+path also invalidates it on writes: a full buffer can replace evidence without
+changing its record count.
 
 Thread-safety: a simulation is single-threaded internally (no @threads/@spawn
 anywhere in src/); the only threaded harness is the robustness suite script,
@@ -553,18 +566,27 @@ KnightianUncertaintyEnvironment, so this per-env cache is never shared
 across threads (same isolation argument as the strategic-opacity
 once-per-round guard).
 """
-function _rolling_ai_signal_stats_cached(env::KnightianUncertaintyEnvironment, round_num::Int)
+function _rolling_ai_signal_stats_cached(
+    env::KnightianUncertaintyEnvironment,
+    round_num::Int;
+    exclude_mid_round_pivot_round::Union{Nothing,Int} = nothing,
+)
     signals = env.ai_uncertainty_signals
-    n_records = length(_observable_ai_disconfirmation_records(env))
-    cached_round = get(signals, "_ai_signal_stats_cache_round", -1)
+    raw_records = _observable_ai_disconfirmation_records(env)
+    n_records = isnothing(exclude_mid_round_pivot_round) ?
+        length(raw_records) :
+        count(rec -> !(Bool(get(rec, "mid_round_pivot", false)) &&
+                       Int(get(rec, "round", -1)) == exclude_mid_round_pivot_round), raw_records)
+    cache_key = (round_num, exclude_mid_round_pivot_round)
+    cached_key = get(signals, "_ai_signal_stats_cache_key", nothing)
     cached_count = get(signals, "_ai_signal_stats_cache_records", -1)
-    if cached_round == round_num && cached_count == n_records
+    if cached_key == cache_key && cached_count == n_records
         cached = get(signals, "_ai_signal_stats_cache", nothing)
         isnothing(cached) || return cached
     end
-    stats = _rolling_ai_signal_stats(env)
+    stats = _rolling_ai_signal_stats(env; exclude_mid_round_pivot_round=exclude_mid_round_pivot_round)
     signals["_ai_signal_stats_cache"] = stats
-    signals["_ai_signal_stats_cache_round"] = round_num
+    signals["_ai_signal_stats_cache_key"] = cache_key
     signals["_ai_signal_stats_cache_records"] = n_records
     return stats
 end
@@ -631,6 +653,7 @@ function record_observable_ai_disconfirmation!(
     # Default mirrors the historical behavior for callers that predate the
     # flag: a non-"none" behavior tier implies AI assistance.
     ai_assisted::Bool = ai_level != "none",
+    mid_round_pivot::Bool = false,
 )
     records = _observable_ai_disconfirmation_records(env)
     confidence = isfinite(ai_confidence) ? clamp(ai_confidence, 0.0, 1.0) : 0.5
@@ -642,6 +665,7 @@ function record_observable_ai_disconfirmation!(
         "agent_id" => agent_id,
         "ai_level" => ai_level,
         "ai_assisted" => ai_assisted,
+        "mid_round_pivot" => mid_round_pivot,
         "domain" => domain,
         "suspected_ai_failure" => suspected_ai_failure,
         "disconfirmation_score" => clamp(disconfirmation_score, 0.0, 1.0),
@@ -651,9 +675,16 @@ function record_observable_ai_disconfirmation!(
         "success" => success,
     ))
 
-    while length(records) > env._ai_signal_history
-        popfirst!(records)
+    # Defer history trimming on mid-round pivot writes so a same-round pivot
+    # never evicts a pre-round record from another agent's rolling window;
+    # Phase 6 measure_uncertainty_state! trims the combined buffer at round end.
+    if !mid_round_pivot
+        while length(records) > env._ai_signal_history
+            popfirst!(records)
+        end
     end
+    # Trimming a full window preserves its length but changes its evidence.
+    pop!(env.ai_uncertainty_signals, "_ai_signal_stats_cache", nothing)
 end
 
 """
@@ -677,7 +708,7 @@ function record_ai_signals!(
 
     for action in agent_actions
         ai_level = action_behavior_ai_level(action)
-        if ai_level == "none"
+        if !has_ai_info_advantage(env.config, ai_level)
             continue
         end
         agent_id = get(action, "agent_id", nothing)
@@ -930,9 +961,10 @@ function _summarize_actions(env::KnightianUncertaintyEnvironment, agent_actions:
     end
 
     # Calculate AI action correlation for competitive recursion: when AI-using
-    # agents converge on similar actions/opportunities, recursion increases.
-    ai_tiers = ["basic", "advanced", "premium"]
-    ai_action_counts = sum(length(actions_by_tier[tier]) for tier in ai_tiers)
+    # agents (with an actual informational advantage beyond unaided search)
+    # converge on similar actions/opportunities, recursion increases.
+    ai_tiers = [t for t in ("basic", "advanced", "premium") if has_ai_info_advantage(env.config, t)]
+    ai_action_counts = isempty(ai_tiers) ? 0 : sum(length(actions_by_tier[tier]) for tier in ai_tiers)
 
     if ai_action_counts >= 2
         # Calculate correlation based on opportunity clustering among AI agents
@@ -1034,10 +1066,12 @@ function measure_uncertainty_state!(
         action_shares = Float64[0.0, 0.0, 0.0, 1.0]
     end
 
-    # Count AI tier usage
+    # Count AI tier usage (collapse equalized-capability placebo tiers to "none"
+    # so label-only differences cannot shift volatility or AI-usage share).
     ai_counter = Dict{String,Int}()
     for action in agent_actions
-        tier = action_behavior_ai_level(action)
+        raw_tier = action_behavior_ai_level(action)
+        tier = has_ai_info_advantage(env.config, raw_tier) ? raw_tier : "none"
         ai_counter[tier] = get(ai_counter, tier, 0) + 1
     end
 
@@ -1158,6 +1192,13 @@ function measure_uncertainty_state!(
     gap_values = collect(values(knowledge_gaps))
     gap_pressure = !isempty(gap_values) ? clamp(safe_mean(gap_values), 0.0, 1.0) : 0.0
     gap_coverage = total_opportunities > 0 ? length(knowledge_gaps) / total_opportunities : 0.0
+    # Phase 6 end-of-round trim: enforce rolling window cap after all mid-round
+    # pivots are recorded so Phase 6 and subsequent rounds see bounded history.
+    disconf_records = _observable_ai_disconfirmation_records(env)
+    while length(disconf_records) > env._ai_signal_history
+        popfirst!(disconf_records)
+    end
+    pop!(env.ai_uncertainty_signals, "_ai_signal_stats_cache", nothing)
     # F5: round-keyed cached read (measure_uncertainty_state! is the round
     # producer; perceive_uncertainty reuses the same cache per agent).
     ai_signal_stats = _rolling_ai_signal_stats_cached(env, round_num)
@@ -1582,7 +1623,7 @@ function measure_uncertainty_state!(
         tier_reuse = Float64(get(tier_reuse_map, tier, 0.0))
         combo_reuse_numer += tier_reuse * innovate_count
         combo_reuse_denom += innovate_count
-        if tier != "none"
+        if has_ai_info_advantage(env.config, tier)
             ai_combo_reuse_numer += tier_reuse * innovate_count
             ai_combo_reuse_denom += innovate_count
         end
@@ -1729,8 +1770,11 @@ function _decision_confidence_diagnostics_from_components(;
 
     experience_multiplier = clamp(0.4 + 1.4 * recent_success_rate * competence_trait, 0.2, 1.8)
     ai_effective_trust = clamp(avg_ai_trust, 0.0, 1.0)
+    # Center AI confidence multipliers around 1.0 at neutral prior state
+    # (ai_success_rate = 0.5, avg_ai_trust = 0.5, hallucination_rate = 0.0) so
+    # AI tiers incur no round-1 label offset before experience accrues.
     ai_experience_multiplier = ai_used ?
-        clamp(0.4 + 1.4 * ai_success_rate * ai_effective_trust, 0.2, 1.8) : 1.0
+        clamp(1.0 + 1.4 * (ai_success_rate * ai_effective_trust - 0.25), 0.2, 1.8) : 1.0
     evidence = isnothing(return_evidence) ? mean_roi : return_evidence
     evidence = isfinite(evidence) ? evidence : 0.0
 
@@ -1748,7 +1792,7 @@ function _decision_confidence_diagnostics_from_components(;
     decision_confidence = isfinite(decision_confidence) ? decision_confidence : 0.5
 
     confidence_multiplier = ai_used ?
-        (1 - 0.4 * hallucination_rate + 0.3 * avg_ai_trust) : 1.0
+        (1.0 - 0.4 * hallucination_rate + 0.3 * (avg_ai_trust - 0.5)) : 1.0
     confidence_multiplier = clamp(confidence_multiplier, 0.5, 1.3)
     final_pre_clamp = decision_confidence * confidence_multiplier
     final_confidence = clamp(final_pre_clamp, 0.02, 0.98)
@@ -1773,6 +1817,11 @@ function _decision_confidence_from_components(; kwargs...)::Float64
 end
 
 function _experience_return_multiple(outcome::Dict{String,Any})::Union{Float64,Nothing}
+    # Exploration returns knowledge rather than cash; exclude it from financial
+    # return-multiple evidence so explore_cost is not scored as a 0.0x total loss.
+    if get(outcome, "action", "") == "explore"
+        return nothing
+    end
     if haskey(outcome, "cash_multiple")
         return Float64(outcome["cash_multiple"])
     elseif haskey(outcome, "return_multiple")
@@ -1888,7 +1937,8 @@ end
 
 function _observable_opportunity_signal(
     opp,
-    weights::UncertaintyPerceptionWeights = UncertaintyPerceptionWeights(),
+    weights::UncertaintyPerceptionWeights = UncertaintyPerceptionWeights();
+    config::Union{EmergentConfig,Nothing} = nothing,
 )::Float64
     complexity = clamp(_observable_opp_float(opp, :complexity, 1.0) / 2.0, 0.0, 1.0)
     novelty = clamp(_observable_opp_float(opp, :novelty_score, 0.5), 0.0, 1.0)
@@ -1904,7 +1954,12 @@ function _observable_opportunity_signal(
 
     capital_requirements = _observable_opp_float(opp, :capital_requirements, 10_000.0)
     capacity = max(_observable_opp_float(opp, :capacity, capital_requirements * 10.0), capital_requirements * 10.0, 1.0)
-    invested_trace = 1.0 - exp(-max(0.0, _observable_opp_float(opp, :total_invested, 0.0)) / capacity)
+    invested_obs = if !isnothing(config) && hasfield(typeof(opp), :id) && haskey(config.TS_ROUND_START_LOAD, opp.id)
+        Float64(config.TS_ROUND_START_LOAD[opp.id])
+    else
+        _observable_opp_float(opp, :total_invested, 0.0)
+    end
+    invested_trace = 1.0 - exp(-max(0.0, invested_obs) / capacity)
     competition_trace = 1.0 - exp(-max(0.0, _observable_opp_float(opp, :competition, 0.0)) / 1.5)
     impact_trace = 1.0 - exp(-max(0.0, _observable_opp_float(opp, :market_impact, 0.0)) / 3.0)
     market_trace = (
@@ -1935,7 +1990,8 @@ function _observable_information_context(
     agent_knowledge,
     sector_knowledge::Dict{String,Float64},
     total_sectors::Int,
-    weights::UncertaintyPerceptionWeights = UncertaintyPerceptionWeights(),
+    weights::UncertaintyPerceptionWeights = UncertaintyPerceptionWeights();
+    config::Union{EmergentConfig,Nothing} = nothing,
 )
     visible_count = length(visible_opportunities)
     if visible_count == 0
@@ -1982,7 +2038,7 @@ function _observable_information_context(
             end
         end
         push!(component_familiarities, clamp(component_familiarity, 0.0, 1.0))
-        push!(signal_strengths, _observable_opportunity_signal(opp, weights))
+        push!(signal_strengths, _observable_opportunity_signal(opp, weights; config=config))
     end
 
     denom_sectors = max(1, total_sectors)
@@ -2149,7 +2205,9 @@ function perceive_uncertainty(
     innovation_trait = Float64(get(agent_traits, "innovativeness", 0.5))
     uncertainty_tolerance = Float64(get(agent_traits, "uncertainty_tolerance", 0.5))
     analytical_ability = Float64(get(agent_traits, "analytical_ability", 0.5))
-    risk_tolerance = Float64(get(agent_traits, "risk_tolerance", 0.5))
+    # Agents carry "uncertainty_tolerance" (not "risk_tolerance"); fall back to
+    # uncertainty_tolerance unless an explicit risk_tolerance override is passed.
+    risk_tolerance = Float64(get(agent_traits, "risk_tolerance", uncertainty_tolerance))
 
     total_sectors = hasfield(typeof(env.config), :SECTORS) ? length(env.config.SECTORS) : 0
     info_context = _observable_information_context(
@@ -2157,7 +2215,8 @@ function perceive_uncertainty(
         agent_knowledge,
         sector_knowledge,
         total_sectors,
-        pw,
+        pw;
+        config=env.config,
     )
     observable_info_quality = Float64(info_context.info_quality)
     observable_info_breadth = Float64(info_context.info_breadth)
@@ -2183,7 +2242,7 @@ function perceive_uncertainty(
         pw.ai_trust_learned_weight * avg_ai_trust,
         0.0, 1.0,
     )
-    ai_interpretation_reliability = counts_as_ai_use(env.config, ai_level) ?
+    ai_interpretation_reliability = has_ai_info_advantage(env.config, ai_level) ?
         avg_ai_trust * (1.0 - hallucination_rate) : 0.0
 
     # ========================================================================
@@ -2372,10 +2431,19 @@ function perceive_uncertainty(
         0.0, 1.0,
     )
 
-    # Path complexity
-    visible_sectors = Set(hasfield(typeof(opp), :sector) ? opp.sector : "unknown" for opp in visible_opportunities)
+    # Path complexity: collapse niche sub-sectors to their base sector so the
+    # numerator matches length(env.config.SECTORS), and clamp to [0, 1].
+    visible_sectors = Set(
+        hasfield(typeof(opp), :sector) && !isnothing(opp.sector) ?
+            _base_sector_name(String(opp.sector)) : "unknown"
+        for opp in visible_opportunities
+    )
     known_sectors = count(v -> v >= pw.known_sector_threshold, values(sector_knowledge))
-    path_complexity = max(0.0, length(visible_sectors) - known_sectors) / max(1, length(env.config.SECTORS))
+    path_complexity = clamp(
+        max(0.0, length(visible_sectors) - known_sectors) / max(1, length(env.config.SECTORS)),
+        0.0,
+        1.0,
+    )
 
     # Timing pressure
     timing_pressure = Dict{String,Float64}()
@@ -2534,25 +2602,50 @@ function perceive_uncertainty(
         get(driver_snapshot, "adoption_rate", 0.0),
     ))
 
-    # Tier-specific rates from tier_drivers
+    # Tier-specific rates from tier_drivers. Compare each tier metric against
+    # its own cross-tier baseline mean (apples-to-apples units rather than
+    # subtracting market-stock HHI from 1-round reuse fraction or niche-only
+    # rate from combo+niche rate).
     tier_driver_map = get(novelty_state, "tier_drivers", Dict())
-    tier_combo_rate = Float64(get(get(tier_driver_map, "combo_rate", Dict()), ai_level, base_combo_rate))
-    tier_reuse_pressure = Float64(get(get(tier_driver_map, "reuse_pressure", Dict()), ai_level, base_reuse_pressure))
-    tier_new_poss_rate = Float64(get(get(tier_driver_map, "new_possibility_rate", Dict()), ai_level, base_new_poss_rate))
+    combo_map = get(tier_driver_map, "combo_rate", Dict())
+    reuse_map = get(tier_driver_map, "reuse_pressure", Dict())
+    poss_map = get(tier_driver_map, "new_possibility_rate", Dict())
     tier_derivative_map = get(
         tier_driver_map,
         "derivative_adoption_rate",
         get(tier_driver_map, "adoption_rate", Dict()),
     )
-    tier_derivative_adoption_rate = Float64(get(tier_derivative_map, ai_level, base_derivative_adoption_rate))
+
+    ref_combo_rate = length(combo_map) >= 2 ? mean(Float64(v) for v in values(combo_map)) : base_combo_rate
+    ref_reuse_pressure = length(reuse_map) >= 2 ? mean(Float64(v) for v in values(reuse_map)) : base_reuse_pressure
+    ref_new_poss_rate = length(poss_map) >= 2 ? mean(Float64(v) for v in values(poss_map)) : base_new_poss_rate
+    ref_derivative_rate = length(tier_derivative_map) >= 2 ? mean(Float64(v) for v in values(tier_derivative_map)) : base_derivative_adoption_rate
+
+    # Gate tier-specific novelty driver lookup on whether any AI tier actually
+    # possesses an information advantage over "none". In NO_INFORMATION_ADVANTAGE_FREE
+    # (and SHAM_AI_LABELS_FREE), no tier label may alter perceived novelty.
+    any_tier_info_adv = any(
+        has_ai_info_advantage(env.config, t) for t in ("basic", "advanced", "premium")
+    )
+    if any_tier_info_adv
+        tier_combo_rate = Float64(get(combo_map, ai_level, ref_combo_rate))
+        tier_reuse_pressure = Float64(get(reuse_map, ai_level, ref_reuse_pressure))
+        tier_new_poss_rate = Float64(get(poss_map, ai_level, ref_new_poss_rate))
+        tier_derivative_adoption_rate = Float64(get(tier_derivative_map, ai_level, ref_derivative_rate))
+    else
+        tier_combo_rate = ref_combo_rate
+        tier_reuse_pressure = ref_reuse_pressure
+        tier_new_poss_rate = ref_new_poss_rate
+        tier_derivative_adoption_rate = ref_derivative_rate
+    end
 
     # Tier-specific novelty: new combinations/niches raise novelty; derivative
     # adoption means following known patterns and therefore lowers novelty.
     novelty_adjustment = (
-        pw.novelty_combo_rate_weight * (tier_combo_rate - base_combo_rate) -
-        pw.novelty_reuse_pressure_drag * (tier_reuse_pressure - base_reuse_pressure) +
-        pw.novelty_new_possibility_rate_weight * (tier_new_poss_rate - base_new_poss_rate) -
-        pw.novelty_derivative_adoption_drag * (tier_derivative_adoption_rate - base_derivative_adoption_rate)
+        pw.novelty_combo_rate_weight * (tier_combo_rate - ref_combo_rate) -
+        pw.novelty_reuse_pressure_drag * (tier_reuse_pressure - ref_reuse_pressure) +
+        pw.novelty_new_possibility_rate_weight * (tier_new_poss_rate - ref_new_poss_rate) -
+        pw.novelty_derivative_adoption_drag * (tier_derivative_adoption_rate - ref_derivative_rate)
     )
 
     novelty_prior = _dimension_state_level(
@@ -2697,8 +2790,11 @@ function perceive_uncertainty(
     # errors ubiquitous for everyone; charging the full rate to AI presence
     # would hard-wire an AI offset with no human analogue. When AI forecasts are
     # no worse than human ones this pressure is near zero. Cached per
-    # (round, record count).
-    ai_signal_stats = _rolling_ai_signal_stats_cached(env, market_conditions.round)
+    # (round, record count), with invalidation whenever evidence is recorded.
+    ai_signal_stats = _rolling_ai_signal_stats_cached(
+        env, market_conditions.round;
+        exclude_mid_round_pivot_round=market_conditions.round,
+    )
     ai_disconfirmation_pressure = ai_signal_stats.excess_ai_rate
     # F4: this is an AI-SPECIFIC perception component, so it reads the EXCESS
     # of the AI population's confidence miscalibration over the human
@@ -2886,7 +2982,7 @@ function perceive_uncertainty(
         recent_success_rate=recent_success_rate,
         ai_success_rate=ai_success_rate,
         avg_ai_trust=avg_ai_trust,
-        ai_used=counts_as_ai_use(env.config, ai_level),
+        ai_used=has_ai_info_advantage(env.config, ai_level),
         return_evidence=return_evidence,
         risk_tolerance=risk_tolerance,
         hallucination_rate=hallucination_rate,

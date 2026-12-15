@@ -37,6 +37,7 @@ mutable struct CombinationTracker
     combination_history::Dict{String,Vector{String}}
     combination_success::Dict{String,Vector{Float64}}
     total_combinations::Int
+    combination_rounds::Dict{String,Vector{Int}}
 end
 
 """
@@ -46,28 +47,46 @@ function CombinationTracker()
     return CombinationTracker(
         Dict{String,Vector{String}}(),
         Dict{String,Vector{Float64}}(),
-        0
+        0,
+        Dict{String,Vector{Int}}(),
     )
 end
 
 """
-Check if a combination signature is new.
+Check if a combination signature is new (optionally relative to `max_round`).
 """
-function is_new_signature(tracker::CombinationTracker, combination_signature::Union{String,Nothing})::Bool
+function is_new_signature(
+    tracker::CombinationTracker,
+    combination_signature::Union{String,Nothing};
+    max_round::Union{Nothing,Int} = nothing,
+)::Bool
     if isnothing(combination_signature)
         return false
     end
-    return !haskey(tracker.combination_history, combination_signature)
+    haskey(tracker.combination_history, combination_signature) || return true
+    if !isnothing(max_round)
+        rounds = get(tracker.combination_rounds, combination_signature, Int[])
+        isempty(rounds) && return false
+        return !any(r -> r <= max_round, rounds)
+    end
+    return false
 end
 
 """
 Record a combination being used.
 """
-function record_combination!(tracker::CombinationTracker, combination_signature::String, innovation_id::String)
+function record_combination!(
+    tracker::CombinationTracker,
+    combination_signature::String,
+    innovation_id::String;
+    round::Int = 0,
+)
     if !haskey(tracker.combination_history, combination_signature)
         tracker.combination_history[combination_signature] = String[]
+        tracker.combination_rounds[combination_signature] = Int[]
     end
     push!(tracker.combination_history[combination_signature], innovation_id)
+    push!(tracker.combination_rounds[combination_signature], round)
     tracker.total_combinations += 1
 end
 
@@ -83,24 +102,33 @@ end
 
 """
 Sample a random combination signature from history.
+
+When `max_round` is provided (e.g. `round - 1` in simultaneous NF mode), a
+signature is eligible iff it has at least one recorded use `r <= max_round`
+within the lookback window `[max_round - lookback + 1, max_round]`. Recording
+a same-round rival use (`r == max_round + 1`) therefore never changes eligibility.
 """
-function sample_signature(tracker::CombinationTracker; lookback::Int=100, rng::AbstractRNG=Random.default_rng())::Union{String,Nothing}
+function sample_signature(
+    tracker::CombinationTracker;
+    lookback::Int = 100,
+    max_round::Union{Nothing,Int} = nothing,
+    rng::AbstractRNG = Random.default_rng(),
+)::Union{String,Nothing}
     if isempty(tracker.combination_history)
         return nothing
     end
-    signatures = collect(keys(tracker.combination_history))
+    signatures = sort!(collect(keys(tracker.combination_history)))
+    if !isnothing(max_round)
+        min_round = lookback > 0 ? (max_round - lookback + 1) : typemin(Int)
+        signatures = [
+            s for s in signatures
+            if any(r -> (min_round <= r <= max_round), get(tracker.combination_rounds, s, (0,)))
+        ]
+    end
     if isempty(signatures)
         return nothing
     end
-    signature = signatures[rand(rng, 1:length(signatures))]
-    history = get(tracker.combination_history, signature, String[])
-    if !isempty(history) && lookback > 0
-        history = history[max(1, length(history)-lookback+1):end]
-        if isempty(history)
-            return signature
-        end
-    end
-    return signature
+    return signatures[rand(rng, 1:length(signatures))]
 end
 
 """
@@ -208,19 +236,12 @@ function attempt_innovation!(
         clarity_signal = ((stable_sigmoid(1.0 - ignorance) + stable_sigmoid(1.0 - indeterminism)) / 2.0) - 0.5
     end
 
-    # AI learning profile adjustments
-    if counts_as_ai_use(engine.config, ai_level) && !isnothing(agent.ai_learning)
+    # Forecast-learning & clarity adjustments: applied symmetrically across ALL
+    # tiers (including "none") for reliability and clarity; AI domain trust adds
+    # only when an AI tool is actually used.
+    reliability = 0.0
+    if !isnothing(agent.ai_learning)
         learning_profile = agent.ai_learning
-        trust_values = [
-            get(learning_profile.domain_trust, dom, 0.5)
-            for dom in ["technical_assessment", "innovation_potential"]
-        ]
-        avg_trust = isempty(trust_values) ? 0.5 : mean(trust_values)
-
-        # Reliability signal: recent per-domain accuracy relative to the 0.5
-        # neutral midpoint. Evaluates to 0 until accuracy_estimates is populated
-        # (empty scores), then biases the AI bonus by the agent's observed
-        # forecast accuracy in the relevant domains.
         reliability_signals = Float64[]
         for dom in ["technical_assessment", "innovation_potential"]
             scores = get(learning_profile.accuracy_estimates, dom, Float64[])
@@ -229,8 +250,16 @@ function attempt_innovation!(
             end
         end
         reliability = isempty(reliability_signals) ? 0.0 : mean(reliability_signals)
-        dynamic_bonus = (avg_trust - 0.5) * 0.2 + reliability * 0.25 + clarity_signal * 0.15
+        if has_ai_info_advantage(engine.config, ai_level)
+            trust_values = [
+                get(learning_profile.domain_trust, dom, 0.5)
+                for dom in ["technical_assessment", "innovation_potential"]
+            ]
+            avg_trust = isempty(trust_values) ? 0.5 : mean(trust_values)
+        end
     end
+    trust_delta = has_ai_info_advantage(engine.config, ai_level) ? (avg_trust - 0.5) * 0.2 : 0.0
+    dynamic_bonus = trust_delta + reliability * 0.25 + clarity_signal * 0.15
 
     ai_bonus = clamp(dynamic_bonus, -0.2, 0.3)
 
@@ -250,7 +279,7 @@ function attempt_innovation!(
     # Determine AI domains used. Gate: an agent uses AI in a domain when its
     # learned trust in that domain exceeds the 0.45 threshold.
     ai_domains_used = String[]
-    if counts_as_ai_use(engine.config, ai_level) && !isnothing(agent.ai_learning)
+    if has_ai_info_advantage(engine.config, ai_level) && !isnothing(agent.ai_learning)
         learning_profile = agent.ai_learning
         for domain in ["technical_assessment", "innovation_potential"]
             trust = get(learning_profile.domain_trust, domain, 0.5)
@@ -291,13 +320,24 @@ function attempt_innovation!(
     effective_reuse_prob = clamp(reuse_prob, 0.02, 0.75)
 
     if reuse_prob > 0 && rand(rng) < effective_reuse_prob
-        reuse_signature = sample_signature(engine.combination_tracker; lookback=lookback, rng=rng)
-        if !isnothing(reuse_signature)
-            component_ids = split(reuse_signature, "||")
+        nf_max_round = engine.config.SEQUENTIAL_DECISIONS_ENABLED ? nothing : (round - 1)
+        sampled_sig = sample_signature(
+            engine.combination_tracker;
+            lookback=lookback,
+            max_round=nf_max_round,
+            rng=rng,
+        )
+        if !isnothing(sampled_sig)
+            component_ids = split(sampled_sig, "||")
             knowledge_lookup = engine.knowledge_base.knowledge_pieces
             candidate = [knowledge_lookup[k_id] for k_id in component_ids if haskey(knowledge_lookup, k_id)]
-            if length(candidate) >= n_components
-                selected_knowledge = candidate[1:n_components]
+            # Only reuse when every component of the sampled signature resolves
+            # cleanly; keep all components intact so combination_signature and
+            # knowledge_components are always identical (no truncation mismatch
+            # and no stale signature stamp when falling back to fresh selection).
+            if length(candidate) == length(component_ids) && length(candidate) >= 2
+                selected_knowledge = candidate
+                reuse_signature = sampled_sig
             end
         end
     end
@@ -345,9 +385,10 @@ function attempt_innovation!(
         innovation.novelty = clamp(innovation.novelty * 0.6, 0.0, 1.0)
     end
 
-    # Record usage
-    record_usage!(engine.knowledge_base, innovation.knowledge_components)
+    # Compute combination scarcity BEFORE recording this innovation's usage so
+    # brand-new combinations receive true scarcity = 1.0 instead of being capped <= 0.5.
     innovation.scarcity = get_combination_scarcity(engine.knowledge_base, innovation.knowledge_components)
+    record_usage!(engine.knowledge_base, innovation.knowledge_components)
 
     # Store innovation
     engine.innovations[innovation.id] = innovation
@@ -671,8 +712,11 @@ function create_innovation(
 
     # Record combination
     combination_signature = join(sort(innovation.knowledge_components), "||")
-    innovation.is_new_combination = is_new_signature(engine.combination_tracker, combination_signature)
-    record_combination!(engine.combination_tracker, combination_signature, innovation.id)
+    nf_max_round = engine.config.SEQUENTIAL_DECISIONS_ENABLED ? nothing : (round - 1)
+    innovation.is_new_combination = is_new_signature(
+        engine.combination_tracker, combination_signature; max_round=nf_max_round
+    )
+    record_combination!(engine.combination_tracker, combination_signature, innovation.id; round=round)
     innovation.combination_signature = combination_signature
 
     return innovation

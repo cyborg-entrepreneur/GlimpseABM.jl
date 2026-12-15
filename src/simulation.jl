@@ -209,6 +209,54 @@ function _annotate_sequential_signal_exposure!(
 end
 
 """
+Attach `n_components` sector-matched KnowledgeBase component IDs to any
+opportunity whose `knowledge_components` vector is currently empty (used when
+`ENABLE_OPPORTUNITY_COMPONENTS = true` so endowed and background-arrived
+opportunities participate in component-fit scoring and perception).
+"""
+function _populate_opportunity_components!(
+    opportunities::Vector{Opportunity},
+    kb::KnowledgeBase,
+    n_components::Int,
+    rng::Random.AbstractRNG,
+)::Nothing
+    n_components <= 0 && return nothing
+    isempty(kb.knowledge_registry) && return nothing
+
+    by_sector = Dict{String,Vector{String}}()
+    all_ids = String[]
+    for piece in kb.knowledge_registry
+        push!(all_ids, piece.id)
+        sec = knowledge_to_sector(kb, piece)
+        if !haskey(by_sector, sec)
+            by_sector[sec] = String[]
+        end
+        push!(by_sector[sec], piece.id)
+    end
+    isempty(all_ids) && return nothing
+
+    for opp in opportunities
+        !isempty(opp.knowledge_components) && continue
+        sec = isnothing(opp.sector) ? "tech" : _base_sector_name(String(opp.sector))
+        pool = get(by_sector, sec, all_ids)
+        if length(pool) < n_components
+            pool = all_ids
+        end
+        k = min(n_components, length(pool))
+        picked = String[]
+        # Deterministic partial Fisher-Yates draw without mutating pool
+        idxs = collect(1:length(pool))
+        for i in 1:k
+            j = rand(rng, i:length(idxs))
+            idxs[i], idxs[j] = idxs[j], idxs[i]
+            push!(picked, pool[idxs[i]])
+        end
+        opp.knowledge_components = picked
+    end
+    return nothing
+end
+
+"""
 Initialize a new simulation.
 """
 function EmergentSimulation(;
@@ -249,6 +297,14 @@ function EmergentSimulation(;
     knowledge_base = KnowledgeBase(config)
     combination_tracker = CombinationTracker()
     innovation_engine = InnovationEngine(config, knowledge_base, combination_tracker)
+
+    # Wire OPPORTUNITY_N_COMPONENTS for endowed opportunities when
+    # ENABLE_OPPORTUNITY_COMPONENTS is active so initial opportunities carry
+    # sector-matched knowledge component IDs (not just innovation-spawned ones).
+    if config.ENABLE_OPPORTUNITY_COMPONENTS && config.OPPORTUNITY_N_COMPONENTS > 0
+        _populate_opportunity_components!(market.opportunities, knowledge_base,
+                                          config.OPPORTUNITY_N_COMPONENTS, rng)
+    end
 
     # Attach knowledge_base to the uncertainty env so agentic-scarcity
     # perception reads live component-usage state via
@@ -420,6 +476,7 @@ function _apply_matured_ai_learning!(
         get(matured_outcome, "ai_label", "none"),
     ))
     ai_assisted = counts_as_ai_use(sim.config, ai_tier)
+    ai_trust_active = has_ai_info_advantage(sim.config, ai_tier)
 
     domain = String(get(matured_outcome, "ai_analysis_domain", "market_analysis"))
     inv_amount = Float64(get(
@@ -483,11 +540,37 @@ function _apply_matured_ai_learning!(
         )
     end
 
-    if !ai_assisted
-        # No-AI outcomes contribute to the population-level baseline above but
-        # do not drive AI-trust learning or hallucination-penalty mechanics —
-        # there is no AI to attribute the miss to. Return shape matches the
-        # no-AI output contract.
+    # Symmetric rolling forecast-accuracy tracking across ALL tiers (including
+    # "none") so _score_and_record_forecast_disconfirmation! never compares a
+    # frozen 0.50 human accuracy against a live AI window, and domain beliefs +
+    # severe-miss human learning operate identically when information is equal.
+    if !haskey(agent.ai_learning.accuracy_estimates, domain)
+        agent.ai_learning.accuracy_estimates[domain] = Float64[]
+    end
+    push!(agent.ai_learning.accuracy_estimates[domain], disconfirmation.accuracy_score)
+    while length(agent.ai_learning.accuracy_estimates[domain]) > 20
+        popfirst!(agent.ai_learning.accuracy_estimates[domain])
+    end
+    update_domain_belief!(sim.knowledge_base, agent.id, domain, disconfirmation.accuracy_score)
+
+    # Symmetric human-learning revision on severe observable forecast misses
+    # across ALL tiers (including "none"). AI-trust updates remain gated on
+    # tiers carrying an actual informational capability beyond unaided search.
+    if sim.config.ENABLE_FORECAST_MISS_LEARNING && disconfirmation.suspected_ai_failure
+        apply_hallucination_penalty!(
+            sim.knowledge_base,
+            agent,
+            domain,
+            disconfirmation.severity;
+            update_ai_trust=ai_trust_active,
+        )
+    end
+
+    if !ai_trust_active
+        # No-AI outcomes (and equalized-information placebo tiers) update rolling
+        # accuracy, domain belief, and symmetric forecast-miss human learning
+        # above, but do not attribute trust decay to an AI tool. Return shape
+        # matches the no-AI output contract.
         return (
             applied=false,
             was_accurate=nothing,
@@ -505,22 +588,9 @@ function _apply_matured_ai_learning!(
         pred_return,
         disconfirmation.suspected_ai_failure,
         conf,
-        success,
+        success;
+        record_accuracy=false,
     )
-
-    update_domain_belief!(sim.knowledge_base, agent.id, domain, disconfirmation.accuracy_score)
-
-    # Hidden hallucination truth remains telemetry only. Knowledge/trust damage
-    # follows observable disconfirmation: forecast error, confidence, realized
-    # return, repeated domain misses, and analytical inference.
-    if disconfirmation.suspected_ai_failure
-        apply_hallucination_penalty!(
-            sim.knowledge_base,
-            agent,
-            domain,
-            disconfirmation.severity,
-        )
-    end
 
     return (
         applied=true,
@@ -619,7 +689,17 @@ function step!(sim::EmergentSimulation, round::Int)
         # Keep `agent.operating_cost_estimate` as the sector base. Severity is a
         # round-local multiplier, not a persistent update to the base estimate.
         if operating_cost > 0.0
-            set_capital!(agent, get_capital(agent) - operating_cost)
+            cash_before_charge = get_capital(agent)
+            set_capital!(agent, cash_before_charge - operating_cost)
+            # Operating bills must be paid before this round can proceed.
+            # Apply available cash, then exit on any unpaid balance. Pending
+            # receipts and end-of-round solvency grace cannot fund this bill.
+            if operating_cost > cash_before_charge
+                agent.alive = false
+                agent.failure_round = round
+                agent.failure_reason = "operating_cost_failure"
+                _release_inflight_capital_at_death!(agent; market=sim.market)
+            end
         end
     end
 
@@ -669,18 +749,18 @@ function step!(sim::EmergentSimulation, round::Int)
             # the realized return_multiple. Legacy records fall back to
             # "estimated_return"; records with no estimate at all are not
             # scored as accurate (ai_was_accurate=nothing).
-            if counts_as_ai_use(sim.config, String(ai_tier))
+            if has_ai_info_advantage(sim.config, String(ai_tier))
                 est = Bool(get(m, "has_return_estimate", true)) ?
                     _stored_instrument_estimate(m) : nothing
                 if isnothing(est)
-                    update_state_from_outcome!(agent, m; ai_was_accurate=nothing)
+                    update_state_from_outcome!(agent, m; ai_was_accurate=nothing, source_action="invest")
                 else
                     actual = Float64(get(m, "return_multiple", 1.0))
                     ai_accurate = est > 0 && abs(actual - est) / max(abs(est), 0.1) < 0.25
-                    update_state_from_outcome!(agent, m; ai_was_accurate=ai_accurate)
+                    update_state_from_outcome!(agent, m; ai_was_accurate=ai_accurate, source_action="invest")
                 end
             else
-                update_state_from_outcome!(agent, m; ai_was_accurate=nothing)
+                update_state_from_outcome!(agent, m; ai_was_accurate=nothing, source_action="invest")
             end
 
             # Pure telemetry: record confidence calibration against realized
@@ -729,6 +809,39 @@ function step!(sim::EmergentSimulation, round::Int)
     # Phase 3: AI level selection and action decisions.
     sequential_enabled = hasfield(typeof(sim.config), :SEQUENTIAL_DECISIONS_ENABLED) ?
         sim.config.SEQUENTIAL_DECISIONS_ENABLED : false
+
+    # Start-of-round observability snapshot: freeze outstanding capital and
+    # observable signal strength before any founder decides this round whenever
+    # simultaneous decisions (NF), tool-symmetry strategic anticipation, or
+    # start-of-round capacity aversion (DCAW) is active, so no founder peeks at
+    # same-round rival commitments.
+    if !sequential_enabled || sim.config.TOOL_SYMMETRY_ENABLED || sim.config.DECISION_CROWDING_AVERSION_WEIGHT > 0.0
+        empty!(sim.config.TS_ROUND_START_LOAD)
+        empty!(sim.config.TS_ROUND_START_SIGNAL)
+        for o in sim.market.opportunities
+            sim.config.TS_ROUND_START_LOAD[o.id] = Float64(o.total_invested)
+            sim.config.TS_ROUND_START_SIGNAL[o.id] = opportunity_signal_strength(o)
+        end
+        # Also snapshot culled opportunities that still carry active in-flight
+        # investments so NF pivot reviews never fall back to live mutable load.
+        for a in sim.agents
+            a.alive || continue
+            for inv in a.active_investments
+                opp = get(inv, "opportunity", nothing)
+                if opp isa Opportunity && !haskey(sim.config.TS_ROUND_START_LOAD, opp.id)
+                    sim.config.TS_ROUND_START_LOAD[opp.id] = Float64(opp.total_invested)
+                    sim.config.TS_ROUND_START_SIGNAL[opp.id] = opportunity_signal_strength(opp)
+                end
+            end
+        end
+        if sim.config.TOOL_SYMMETRY_ENABLED
+            empty!(sim.config.TS_LAST_NHAT)
+            sim.config.TOOL_SYMMETRY_CALIBRATED && empty!(sim.config.TS_LAST_NHAT_TIER)
+        end
+    else
+        empty!(sim.config.TS_ROUND_START_LOAD)
+        empty!(sim.config.TS_ROUND_START_SIGNAL)
+    end
 
     agent_actions = Dict{String,Any}[]
 
@@ -880,6 +993,83 @@ function step!(sim::EmergentSimulation, round::Int)
         end
     end
 
+    # Tool-symmetry rule: lagged public tier statistics (pi_t, abar_t),
+    # forecast-validity logging (F6/N1), and optional empirical calibration
+    # sums (Addendum 17) recorded after this round's decisions. Living counts
+    # n_t are recorded after Phase 4 check_survival! below (F5).
+    if sim.config.TOOL_SYMMETRY_ENABLED
+        tier_of = Dict(a.id => behavior_ai_level(sim.config, get_ai_level(a)) for a in sim.agents if a.alive)
+        L = sim.config.TS_LAGGED_STATS
+        entrants = Dict{Tuple{String,String},Int}()
+        for a in agent_actions
+            if get(a, "action", "") == "invest" && Bool(get(a, "success", false))
+                k = (get(tier_of, get(a, "agent_id", 0), ""), String(get(a, "opportunity_id", "")))
+                entrants[k] = get(entrants, k, 0) + 1
+            end
+        end
+        for a in agent_actions
+            aid = get(a, "agent_id", 0)
+            if get(a, "action", "") == "invest" && Bool(get(a, "success", false)) &&
+               haskey(sim.config.TS_LAST_NHAT, aid)
+                oid = String(get(a, "opportunity_id", ""))
+                nh = get(sim.config.TS_LAST_NHAT[aid], oid, NaN)
+                realized = get(entrants, (get(tier_of, aid, ""), oid), 1) - 1
+                push!(sim.config.TS_FORECAST_LOG, (Float64(round), Float64(aid), nh, Float64(realized)))
+            end
+        end
+        if sim.config.TOOL_SYMMETRY_CALIBRATED
+            S = sim.config.TS_CALIB_SUMS
+            for a in agent_actions
+                aid = get(a, "agent_id", 0)
+                (get(a, "action", "") == "invest" && Bool(get(a, "success", false)) &&
+                 haskey(sim.config.TS_LAST_NHAT_TIER, aid)) || continue
+                oid = String(get(a, "opportunity_id", ""))
+                rec = get(sim.config.TS_LAST_NHAT_TIER[aid], oid, nothing)
+                rec === nothing && continue
+                t = get(tier_of, aid, "")
+                for (u, f) in rec
+                    isfinite(f) || continue
+                    S["F|$t|$u"] = get(S, "F|$t|$u", 0.0) + f
+                    S["R|$t|$u"] = get(S, "R|$t|$u", 0.0) + Float64(get(entrants, (u, oid), 0) - (u == t ? 1 : 0))
+                end
+            end
+        end
+        n_pub_round = count(o -> o.discovered, sim.market.opportunities)
+        for t in ("none", "basic", "advanced", "premium")
+            n = count(==(t), values(tier_of))
+            amts = Float64[]
+            for a in agent_actions
+                aid = get(a, "agent_id", 0)
+                if get(tier_of, aid, "") == t && get(a, "action", "") == "invest" &&
+                   Bool(get(a, "success", false))
+                    push!(amts, Float64(get(a, "amount", 0.0)))
+                end
+            end
+            L["pi_$t"] = n > 0 ? length(amts) / n : 0.0
+            L["abar_$t"] = isempty(amts) ? 0.0 : sum(amts) / length(amts)
+            # Lagged tier-average sampling coverage and visible count (public tier
+            # aggregates matching pi_t / abar_t; prevents cross-tier private-count bleed).
+            prof = get(sim.config.AI_LEVELS, t, sim.config.AI_LEVELS["none"])
+            raw_budget_t = (3.0 + Float64(prof.info_breadth) * 60.0) * (1.0 + Float64(prof.info_quality))
+            cov_sum = 0.0
+            vbar_sum = 0.0
+            n_t_alive = 0
+            for ag in sim.agents
+                (ag.alive && get(tier_of, ag.id, "") == t) || continue
+                n_elig_ag = max(1, n_pub_round + ts_eligible_private_count(ag, sim.market))
+                cov_ag = clamp(1.0 - exp(-1.4 * raw_budget_t / Float64(n_elig_ag)), 0.0, 1.0)
+                vbar_ag = clamp(Base.round(Int, Float64(n_elig_ag) * cov_ag), 1, n_elig_ag)
+                cov_sum += cov_ag
+                vbar_sum += Float64(vbar_ag)
+                n_t_alive += 1
+            end
+            if n_t_alive > 0
+                L["cov_$t"] = cov_sum / n_t_alive
+                L["vbar_$t"] = vbar_sum / n_t_alive
+            end
+        end
+    end
+
     # Update tier beliefs from immediate INNOVATE outcomes only, using the
     # realized cash multiple (cash_multiple, or returned/rd_spend through the
     # compatibility path). Explore is deliberately excluded: discovery is a
@@ -944,6 +1134,12 @@ function step!(sim::EmergentSimulation, round::Int)
     # Phase 4: Final survival check for all agents.
     for agent in sim.agents
         check_survival!(agent, round; market=sim.market)
+    end
+    if sim.config.TOOL_SYMMETRY_ENABLED
+        for t in ("none", "basic", "advanced", "premium")
+            sim.config.TS_LAGGED_STATS["n_$t"] =
+                Float64(count(a -> a.alive && behavior_ai_level(sim.config, get_ai_level(a)) == t, sim.agents))
+        end
     end
 
     # Phase 5: Update market.
@@ -1024,6 +1220,11 @@ function step!(sim::EmergentSimulation, round::Int)
 
     market_state = step!(sim.market, round, agent_actions, innovations; matured_outcomes=all_matured)
 
+    if sim.config.ENABLE_OPPORTUNITY_COMPONENTS && sim.config.OPPORTUNITY_N_COMPONENTS > 0
+        _populate_opportunity_components!(sim.market.opportunities, sim.knowledge_base,
+                                          sim.config.OPPORTUNITY_N_COMPONENTS, sim.rng)
+    end
+
     # Phase 5.5: Market clearing + dynamics (sector demand/supply imbalance).
     # update_clearing_metrics! populates market.sector_clearing_index, which
     # realized_return consults for the demand-shortfall multiplier.
@@ -1037,7 +1238,10 @@ function step!(sim::EmergentSimulation, round::Int)
         Float64(get(a, "amount", get(a, "investment_amount", 0.0))) for a in invest_actions;
         init=0.0
     )
-    n_ai_invest = count(action_counts_as_ai_use, invest_actions)
+    n_ai_invest = count(
+        a -> has_ai_info_advantage(sim.config, action_behavior_ai_level(a)),
+        invest_actions,
+    )
     ai_invest_share = isempty(invest_actions) ? 0.0 : n_ai_invest / length(invest_actions)
     update_market_dynamics!(sim.market, agent_actions, total_investment_for_dynamics,
                             ai_invest_share)

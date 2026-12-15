@@ -43,7 +43,10 @@ struct PosthocCondition
     apply!::Function
 end
 
-noop!(config::EmergentConfig) = nothing
+function simultaneous_baseline!(config::EmergentConfig)
+    config.SEQUENTIAL_DECISIONS_ENABLED = false
+    return nothing
+end
 
 function sequential_signal_baseline!(config::EmergentConfig)
     config.SEQUENTIAL_DECISIONS_ENABLED = true
@@ -53,6 +56,7 @@ end
 function weak_targeting!(strength::Float64; max_multiplier::Float64 = 1.75,
                          weak_tiers::Vector{String} = ["none", "basic"])
     return function (config::EmergentConfig)
+        config.SEQUENTIAL_DECISIONS_ENABLED = false
         config.POSTHOC_WEAK_TARGETING_ENABLED = true
         config.POSTHOC_WEAK_TARGETING_STRENGTH = strength
         config.POSTHOC_WEAK_TARGETING_MAX_MULTIPLIER = max_multiplier
@@ -77,6 +81,7 @@ end
 function weak_agent_targeting!(; min_exposure::Float64 = 0.0,
                                weak_tiers::Vector{String} = ["none", "basic"])
     return function (config::EmergentConfig)
+        config.SEQUENTIAL_DECISIONS_ENABLED = false
         config.POSTHOC_WEAK_AGENT_TARGETING_ENABLED = true
         config.POSTHOC_WEAK_AGENT_TARGETING_TIERS = ["premium"]
         config.POSTHOC_WEAK_AGENT_TARGETING_WEAK_TIERS = weak_tiers
@@ -95,7 +100,8 @@ function all_conditions()
     return PosthocCondition[
         PosthocCondition(
             "POSTHOC_BASELINE", "baseline",
-            "Primary fixed-tier baseline under the post hoc runner.", noop!),
+            "Simultaneous-decision fixed-tier baseline under the post hoc runner (SEQUENTIAL_DECISIONS_ENABLED=false) so SEQUENTIAL_SIGNAL_BASELINE isolates the sequential protocol cleanly.",
+            simultaneous_baseline!),
         PosthocCondition(
             "SEQUENTIAL_SIGNAL_BASELINE", "sequential_control",
             "Sequential early/late decision protocol with ordinary public signals, but no post hoc amplification or decoy signal.",
@@ -508,25 +514,25 @@ function paired_effects(per_run::DataFrame)
                 mean(capital_delta) - capital_ci_halfwidth,
             mean_final_capital_delta_ci95_high=
                 mean(capital_delta) + capital_ci_halfwidth,
-            mean_weak_exposure=mean(skipmissing(merged.mean_weak_exposure)),
-            mean_targeting_multiplier=mean(skipmissing(merged.mean_targeting_multiplier)),
-            weak_agent_targeting_rate=mean(skipmissing(merged.weak_agent_targeting_rate)),
+            mean_weak_exposure=finite_mean(merged.mean_weak_exposure),
+            mean_targeting_multiplier=finite_mean(merged.mean_targeting_multiplier),
+            weak_agent_targeting_rate=finite_mean(merged.weak_agent_targeting_rate),
             mean_weak_agent_target_pool_size=
-                mean(skipmissing(merged.mean_weak_agent_target_pool_size)),
+                finite_mean(merged.mean_weak_agent_target_pool_size),
             mean_weak_agent_visible_pool_size=
-                mean(skipmissing(merged.mean_weak_agent_visible_pool_size)),
+                finite_mean(merged.mean_weak_agent_visible_pool_size),
             mean_weak_agent_foregone_latent_gap=
-                mean(skipmissing(merged.mean_weak_agent_foregone_latent_gap)),
-            manipulation_signals_added=mean(merged.manipulation_signals_added),
-            late_invest_events=mean(merged.late_invest_events),
+                finite_mean(merged.mean_weak_agent_foregone_latent_gap),
+            manipulation_signals_added=finite_mean(merged.manipulation_signals_added),
+            late_invest_events=finite_mean(merged.late_invest_events),
             mean_sequential_signals_available=
-                mean(skipmissing(merged.mean_sequential_signals_available)),
+                finite_mean(merged.mean_sequential_signals_available),
             mean_manipulation_signals_available=
-                mean(skipmissing(merged.mean_manipulation_signals_available)),
+                finite_mean(merged.mean_manipulation_signals_available),
             mean_manipulation_signal_count_on_choice=
-                mean(skipmissing(merged.mean_manipulation_signal_count_on_choice)),
+                finite_mean(merged.mean_manipulation_signal_count_on_choice),
             manipulation_signal_choice_exposure_rate=
-                mean(skipmissing(merged.manipulation_signal_choice_exposure_rate)),
+                finite_mean(merged.manipulation_signal_choice_exposure_rate),
         ))
     end
     return DataFrame(rows)

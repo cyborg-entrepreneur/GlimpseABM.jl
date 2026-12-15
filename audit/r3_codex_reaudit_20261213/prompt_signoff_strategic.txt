@@ -1,0 +1,12 @@
+You are performing a targeted final blind, read-only sign-off check of two NF simultaneous-isolation fixes in /Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia.
+
+STRICT BLINDNESS RULE: Do NOT read anything inside results/, manuscript/generated/, manuscript/figures/, .audit-runs/, or any .docx files. Inspect ONLY src/ and test/.
+
+Verify specifically:
+1. Residual B2 (culled active investments in NF pivot review): Does step! in src/simulation.jl snapshot TS_ROUND_START_LOAD and TS_ROUND_START_SIGNAL for ALL active_investments held by alive agents (even when their opportunity has been culled from sim.market.opportunities), so two agents holding a culled opportunity pivot symmetrically regardless of agent order?
+2. NF Innovation reuse isolation: Do CombinationTracker, record_combination!, is_new_signature, sample_signature, attempt_innovation!, and create_innovation in src/innovation.jl isolate same-round rival combinations in NF simultaneous mode (SEQUENTIAL_DECISIONS_ENABLED=false) using max_round = round - 1 while preserving prior-round reuse and lookback?
+3. Verify the new regression tests in test/test_tool_symmetry_strategic.jl cover both cases cleanly.
+
+Output concise Markdown:
+- Verdict: PASS (0 Blocking) or FAIL (N Blocking)
+- Status of Residual B2 and NF Innovation Reuse Isolation (CLOSED / STILL OPEN) with file:line citations.

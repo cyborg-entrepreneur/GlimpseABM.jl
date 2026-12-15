@@ -309,8 +309,9 @@ function realized_return(
     # dilutes crowded opportunities. `rcm` is the shared ceiling.
     heavy = !isnothing(config) && config.HEAVY_TAIL_RETURNS
     rcm = isnothing(config) ? 200.0 : Float64(config.RETURN_CLAMP_MAX)
+    diminish_scale = isnothing(config) ? 3.0 : max(0.0, Float64(config.SCARCITY_DIMINISHING_SCALE))
     # Base multiple from latent potential
-    base_multiple = clamp(coalesce(opp.latent_return_potential, 1.0), 0.3, heavy ? rcm : 10.0)
+    base_multiple = clamp(coalesce(opp.latent_return_potential, 1.0), 0.3, (heavy || diminish_scale > 0.0) ? rcm : 10.0)
 
     # Regime effects
     regime_return = Float64(market_conditions.regime_return_multiplier)
@@ -378,10 +379,12 @@ function realized_return(
         0.0
     end
 
-    # Scarcity ceiling for the default return path. Heavy-tail path lets the central
-    # tendency track the opportunity's latent value up to RETURN_CLAMP_MAX.
-    scarcity_ceiling = 4.5 + 1.4 * scarcity_signal
-    base_mean = clamp(base_mean, 0.2, heavy ? rcm : min(15.0, scarcity_ceiling))
+    # Smooth diminishing-returns scarcity ceiling (Issue #1 Option 2):
+    # preserves strict monotonicity above scarcity_ceiling so higher-latent
+    # opportunities always retain genuine upside without turning x_min into
+    # a risk-free jackpot. SCARCITY_DIMINISHING_SCALE=0.0 recovers the legacy
+    # hard flat cap; HEAVY_TAIL_RETURNS=true bypasses diminishing returns.
+    base_mean = _apply_scarcity_ceiling(base_mean, scarcity_signal, heavy, rcm, diminish_scale)
 
     # =========================================================================
     # CROWDING PENALTY
@@ -542,13 +545,21 @@ function realized_return(
     # individual-opportunity level (the expected-value boost from
     # sector_demand_adjustments is already doing that work).
     sector_key_local = coalesce(opp.sector, "unknown")
+    agg_ratio_local = Float64(market_conditions.aggregate_clearing_ratio)
     raw_ratio = if !isempty(market_conditions.sector_clearing_index)
-        Float64(get(market_conditions.sector_clearing_index, sector_key_local,
-                    market_conditions.aggregate_clearing_ratio))
+        Float64(get(market_conditions.sector_clearing_index, sector_key_local, agg_ratio_local))
     else
-        Float64(market_conditions.aggregate_clearing_ratio)
+        agg_ratio_local
     end
-    hot_market_pressure = clamp(raw_ratio - 1.0, 0.0, 2.0)
+    # Normalize sector clearing ratio by the aggregate ratio (matching
+    # market.jl:get_demand_adjustments) so hot_market_pressure tracks relative
+    # sector overheating instead of saturating at 2.0 in large populations.
+    norm_ratio = if isfinite(agg_ratio_local) && agg_ratio_local > 0.0 && !isempty(market_conditions.sector_clearing_index)
+        raw_ratio / agg_ratio_local
+    else
+        raw_ratio
+    end
+    hot_market_pressure = clamp(norm_ratio - 1.0, 0.0, 2.0)
     downside_weight = isnothing(config) ? 0.30 : config.DOWNSIDE_OVERSUPPLY_WEIGHT
     downside = clamp(0.2 + risk_signal * 0.4 + downside_weight * hot_market_pressure, 0.0, 2.0)
 
@@ -581,6 +592,90 @@ function realized_return(
     lower_bound = isnothing(config) ? 0.0 : clamp(config.RETURN_LOWER_BOUND, 0.0, 1.0)
 
     return clamp(scaled_return, lower_bound, upper_bound)
+end
+
+"""
+Apply the scarcity ceiling to `base_mean`:
+- `heavy == true`: linear up to `rcm`.
+- `diminish_scale <= 0.0`: legacy hard flat clamp at `min(15.0, 4.5 + 1.4*scarcity)`.
+- `diminish_scale > 0.0`: C¹-smooth, strictly increasing log-concave diminishing
+  returns above the knee `c = min(15.0, 4.5 + 1.4*scarcity)`.
+"""
+function _apply_scarcity_ceiling(
+    base_mean::Float64,
+    scarcity_signal::Float64,
+    heavy::Bool,
+    rcm::Float64,
+    diminish_scale::Float64,
+)::Float64
+    if heavy
+        return clamp(base_mean, 0.2, rcm)
+    end
+    c = min(15.0, 4.5 + 1.4 * clamp(scarcity_signal, 0.0, 1.0))
+    if diminish_scale <= 0.0
+        return clamp(base_mean, 0.2, c)
+    elseif base_mean <= c
+        return max(0.2, base_mean)
+    else
+        return clamp(c + diminish_scale * log1p((base_mean - c) / diminish_scale), 0.2, rcm)
+    end
+end
+
+"""
+Closed-form pre-crowding expected realized return multiple for `opp` under
+neutral/normal market conditions (zero crowding, neutral sector clearing,
+normal regime).
+
+Serves as the single source of truth for `InformationSystem.get_information` so
+forecast `estimated_return` lives on the exact same realized-return-multiple
+scale as `realized_return` (`1.0` = break-even), eliminating both the phantom-value
+wedge above `scarcity_ceiling` and the forecast-vs-realized unit mismatch in
+`observable_ai_disconfirmation`.
+"""
+function expected_uncrowded_return(
+    opp::Opportunity,
+    config::Union{EmergentConfig,Nothing}=opp.config,
+)::Float64
+    heavy = !isnothing(config) && config.HEAVY_TAIL_RETURNS
+    rcm = isnothing(config) ? 200.0 : Float64(config.RETURN_CLAMP_MAX)
+    diminish_scale = isnothing(config) ? 3.0 : max(0.0, Float64(config.SCARCITY_DIMINISHING_SCALE))
+    base_multiple = clamp(coalesce(opp.latent_return_potential, 1.0), 0.3, (heavy || diminish_scale > 0.0) ? rcm : 10.0)
+    risk_signal = clamp(opp.latent_failure_potential, 0.05, 0.95)
+    lifecycle_factor = 1.12
+    resilience = clamp(0.75 + 0.25 * (1.0 - risk_signal), 0.55, 1.45)
+    base_mean = base_multiple * lifecycle_factor * resilience
+
+    scarcity_signal = clamp(coalesce(opp.component_scarcity, 0.5), 0.0, 1.0)
+    base_mean = _apply_scarcity_ceiling(base_mean, scarcity_signal, heavy, rcm, diminish_scale)
+
+    use_capacity_convexity = isnothing(config) ? true : config.USE_CAPACITY_CONVEXITY_CROWDING
+    if use_capacity_convexity
+        base_mean *= (1.0 + 0.10 * scarcity_signal)
+    else
+        base_mean *= clamp(1.0 + 0.15 * scarcity_signal, 0.5, 1.45)
+    end
+
+    volatility = isnothing(config) ? 0.15 : Float64(config.MARKET_VOLATILITY)
+    alpha = isnothing(config) ? 2.2 : Float64(config.POWER_LAW_SHAPE_A)
+    alpha = clamp(alpha, 1.5, 4.0)
+    alpha = clamp(alpha - volatility * 0.3, 1.5, 4.0)
+
+    x_min = clamp(base_mean * 0.24, 0.15, heavy ? rcm : 5.0)
+    scarcity_headroom = 20.0 + 150.0 * max(0.0, scarcity_signal + 0.5 - 0.8)
+    upper_bound = heavy ? rcm : clamp(scarcity_headroom, 5.0, 200.0)
+
+    pareto_mean = if x_min >= upper_bound
+        upper_bound
+    else
+        x_min * (alpha / (alpha - 1.0)) * (1.0 - (1.0 / alpha) * (x_min / upper_bound)^(alpha - 1.0))
+    end
+
+    # Expected Beta(1.5, 2.5) shock = 1.5 / 4.0 = 0.375 at neutral hot_market_pressure = 0.0
+    downside = clamp(0.2 + risk_signal * 0.4, 0.0, 2.0)
+    downside_mult = clamp(1.0 - downside * 0.375 * 0.5, 0.3, 1.2)
+    lower_bound = isnothing(config) ? 0.0 : clamp(config.RETURN_LOWER_BOUND, 0.0, 1.0)
+
+    return clamp(pareto_mean * downside_mult, lower_bound, upper_bound)
 end
 
 # ============================================================================

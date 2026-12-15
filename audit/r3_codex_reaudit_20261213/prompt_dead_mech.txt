@@ -1,0 +1,17 @@
+You are performing a blind, read-only cross-family verification re-audit of the Julia GlimpseABM codebase at /Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia.
+
+STRICT BLINDNESS RULE: Do NOT read anything inside results/, manuscript/generated/, manuscript/figures/, .audit-runs/, or any .docx files. Inspect ONLY source code (src/, scripts/, test/).
+
+DIMENSION: dead-mechanisms-and-ablations (Re-Audit)
+
+Verify specifically:
+1. scripts/run_posthoc_strategic_counterfactuals.jl: Do all four targeting conditions matched against POSTHOC_BASELINE (WEAK_TARGETING_LOW, WEAK_TARGETING_HIGH, STRONG_TARGETING_PLACEBO, WEAK_AGENT_TARGETING_ENDOGENOUS) now cleanly set SEQUENTIAL_DECISIONS_ENABLED = false, while SEQUENTIAL_SIGNAL_BASELINE, MANIPULATION_AMPLIFY, MANIPULATION_DECOY, and WEAK_TARGETING_PLUS_DECOY all use SEQUENTIAL_DECISIONS_ENABLED = true and match SEQUENTIAL_SIGNAL_BASELINE?
+2. CAPACITY_AWARE_SELECTION (DCAW=1.0) in src/agents.jl and src/simulation.jl: does it now evaluate start-of-round I/K load cleanly without same-round peeking?
+3. S3 complement seeking in src/strategy.jl (strategy_complement_action_shift): does the split has_conf_spread / has_unc_spread guard prevent all-tied high confidence from triggering c <= conf_q25?
+4. Softmax action selection in src/agents.jl (make_decision!): does the max-shift fallback handle extreme low DECISION_TEMPERATURE without overflowing to maintain?
+5. Are there ANY remaining Blocking dead-mechanism, unmatched-control, or broken-ablation bugs in src/ or scripts/run_reviewer_robustness_suite.jl / scripts/run_posthoc_strategic_counterfactuals.jl / scripts/run_capacity_identification_sweep.jl?
+
+Output a structured Markdown report with:
+- Verdict: PASS (0 Blocking) or FAIL (N Blocking)
+- Verification of prior Blocking & Should Fix items (CLOSED / STILL OPEN) with file:line citations
+- Any new Blocking or Should Fix findings with exact file:line citations.

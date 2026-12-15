@@ -1,0 +1,34 @@
+condition,base,family,follow,pivot,dcaw,depth,tiers,cross,full,ch,uplift,chfixed,calib,ops_mult,ops_cost_intensity,free_ai,description
+REAL_NF_C0,NF,real_ref,False,False,0.0,,"none,basic,advanced,premium",False,False,False,0.0,0,False,1.85,1.5725,False,"Reactive lock-in, no-follow simultaneous base, realistic tier-neutral burn."
+REAL_NF_C1,NF,real_ref,False,True,0.0,,"none,basic,advanced,premium",False,False,False,0.0,0,False,1.85,1.5725,False,"Reactive + focal-I/K mid-horizon pivot, realistic burn."
+REAL_NF_DCAW1,NF,real_dcaw,False,True,1.0,,"none,basic,advanced,premium",False,False,False,0.0,0,False,1.85,1.5725,False,Observable current start-of-round I/K load aversion only + pivot (zero Level-k).
+REAL_NF_C8_NOPIVOT,NF,real_sym,False,False,0.0,2,"none,basic,advanced,premium",True,False,False,0.0,0,False,1.85,1.5725,False,"Symmetric strategic anticipation across all 4 tiers (depth 2, cross-tier), lock-in."
+REAL_NF_C8,NF,real_sym,False,True,0.0,2,"none,basic,advanced,premium",True,False,False,0.0,0,False,1.85,1.5725,False,"Symmetric strategic anticipation across all 4 tiers (depth 2, cross-tier) + pivot."
+REAL_NF_C8_D1,NF,real_sym,False,True,0.0,1,"none,basic,advanced,premium",True,False,False,0.0,0,False,1.85,1.5725,False,"Symmetric strategic anticipation (odd depth 1, cross-tier) + pivot."
+REAL_NF_C8_D3,NF,real_sym,False,True,0.0,3,"none,basic,advanced,premium",True,False,False,0.0,0,False,1.85,1.5725,False,"Symmetric strategic anticipation (odd depth 3, cross-tier) + pivot."
+REAL_NF_C8F,NF,real_sym,False,True,0.0,2,"none,basic,advanced,premium",True,True,False,0.0,0,False,1.85,1.5725,False,Symmetric strategic depth 2 + strategic participation (abstain when crowded) + own ticket.
+REAL_NF_C8FH,NF,real_sym,False,True,0.0,1,"none,basic,advanced,premium",True,True,True,0.0,0,False,1.85,1.5725,False,Primary behavioral benchmark: symmetric full participation + Poisson Cognitive Hierarchy (tau=1.5).
+REAL_NF_C8FH_U05,NF,real_cap,False,True,0.0,1,"none,basic,advanced,premium",True,True,True,0.5,0,False,1.85,1.5725,False,Continuously capability-scaled AI reasoning depth uplift (+1.0 expected step for frontier).
+REAL_NF_C8FH_U10,NF,real_cap,False,True,0.0,1,"none,basic,advanced,premium",True,True,True,1.0,0,False,1.85,1.5725,False,Continuously capability-scaled AI reasoning depth uplift (+2.0 expected steps for frontier).
+REAL_NF_C8FH_U15,NF,real_cap,False,True,0.0,1,"none,basic,advanced,premium",True,True,True,1.5,0,False,1.85,1.5725,False,Continuously capability-scaled AI reasoning depth uplift (+3.0 expected steps for frontier).
+REAL_NF_C8K,NF,real_bounds,False,True,0.0,2,"none,basic,advanced,premium",True,False,False,0.0,0,True,1.85,1.5725,False,Symmetric strategic depth 2 with online empirically scale-calibrated entry forecasts.
+REAL_NF_C8_FREE,NF,real_cost,False,True,0.0,2,"none,basic,advanced,premium",True,False,False,0.0,0,False,1.85,1.5725,True,Symmetric strategic depth 2 with zero AI compute/API usage fees.
+REAL_NF_C8FH_FREE,NF,real_cost,False,True,0.0,1,"none,basic,advanced,premium",True,True,True,0.0,0,False,1.85,1.5725,True,Symmetric full Poisson CH (tau=1.5) with zero AI compute/API usage fees.
+REAL_NF_C8FH_U10_FREE,NF,real_cost,False,True,0.0,1,"none,basic,advanced,premium",True,True,True,1.0,0,False,1.85,1.5725,True,Capability-scaled depth uplift (+2 steps) with zero AI compute/API usage fees.
+REAL_NF_DIAG_C5_AI_ONLY,NF,real_diag,False,True,0.0,2,"basic,advanced,premium",False,False,False,0.0,0,False,1.85,1.5725,False,Explicitly labeled asymmetric confound diagnostic: AI tiers only strategic.
+REAL_NF_DIAG_C3_FRONTIER_ONLY,NF,real_diag,False,True,0.0,2,premium,False,False,False,0.0,0,False,1.85,1.5725,False,Explicitly labeled asymmetric confound diagnostic: frontier AI monopoly on strategic foresight.
+REAL_SB_C0,SB,real_ref,True,False,0.0,,"none,basic,advanced,premium",False,False,False,0.0,0,False,1.85,1.5725,False,"Reactive lock-in, submitted sequential base, realistic burn."
+REAL_SB_C1,SB,real_ref,True,True,0.0,,"none,basic,advanced,premium",False,False,False,0.0,0,False,1.85,1.5725,False,"Reactive + focal-I/K pivot, submitted sequential base, realistic burn."
+REAL_SB_DCAW1,SB,real_dcaw,True,True,1.0,,"none,basic,advanced,premium",False,False,False,0.0,0,False,1.85,1.5725,False,"Observable current I/K load aversion only + pivot, submitted sequential base."
+REAL_SB_C8,SB,real_sym,True,True,0.0,2,"none,basic,advanced,premium",True,False,False,0.0,0,False,1.85,1.5725,False,"Symmetric strategic depth 2 + pivot, submitted sequential base."
+REAL_SB_C8FH,SB,real_sym,True,True,0.0,1,"none,basic,advanced,premium",True,True,True,0.0,0,False,1.85,1.5725,False,"Symmetric full Poisson CH (tau=1.5) + pivot, submitted sequential base."
+REAL_SB_C8FH_U10,SB,real_cap,True,True,0.0,1,"none,basic,advanced,premium",True,True,True,1.0,0,False,1.85,1.5725,False,"Capability-scaled depth uplift (+2 steps), submitted sequential base."
+BASE_NF_C0,NF,base_ref,False,False,0.0,,"none,basic,advanced,premium",False,False,False,0.0,0,False,1.0,0.85,False,"Reactive lock-in, NF base, baseline burn continuity (OPS=0.85)."
+BASE_NF_C1,NF,base_ref,False,True,0.0,,"none,basic,advanced,premium",False,False,False,0.0,0,False,1.0,0.85,False,"Reactive + pivot, NF base, baseline burn continuity."
+BASE_NF_DCAW1,NF,base_dcaw,False,True,1.0,,"none,basic,advanced,premium",False,False,False,0.0,0,False,1.0,0.85,False,"Observable current I/K only + pivot, NF base, baseline burn continuity."
+BASE_NF_C8,NF,base_sym,False,True,0.0,2,"none,basic,advanced,premium",True,False,False,0.0,0,False,1.0,0.85,False,"Symmetric strategic depth 2 + pivot, NF base, baseline burn continuity."
+BASE_NF_C8FH,NF,base_sym,False,True,0.0,1,"none,basic,advanced,premium",True,True,True,0.0,0,False,1.0,0.85,False,"Symmetric full Poisson CH (tau=1.5) + pivot, NF base, baseline burn continuity."
+BASE_NF_C8FH_U10,NF,base_cap,False,True,0.0,1,"none,basic,advanced,premium",True,True,True,1.0,0,False,1.0,0.85,False,"Capability-scaled depth uplift (+2 steps), NF base, baseline burn continuity."
+BASE_NF_C8_FREE,NF,base_cost,False,True,0.0,2,"none,basic,advanced,premium",True,False,False,0.0,0,False,1.0,0.85,True,"Symmetric strategic depth 2, zero AI fees, NF base, baseline burn continuity."
+BASE_SB_C0,SB,base_ref,True,False,0.0,,"none,basic,advanced,premium",False,False,False,0.0,0,False,1.0,0.85,False,"Canonical reactive baseline, SB sequential base, baseline burn continuity."
+BASE_SB_C8FH,SB,base_sym,True,True,0.0,1,"none,basic,advanced,premium",True,True,True,0.0,0,False,1.0,0.85,False,"Symmetric full Poisson CH (tau=1.5) + pivot, SB base, baseline burn continuity."

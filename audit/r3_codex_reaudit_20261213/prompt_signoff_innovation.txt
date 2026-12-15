@@ -1,0 +1,12 @@
+You are performing a targeted final blind, read-only sign-off check of the NF innovation-reuse lookback isolation fix in /Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia.
+
+STRICT BLINDNESS RULE: Do NOT read anything inside results/, manuscript/generated/, manuscript/figures/, .audit-runs/, or any .docx files. Inspect ONLY src/innovation.jl and test/test_tool_symmetry_strategic.jl.
+
+Verify specifically:
+1. CombinationTracker now stores per-use rounds in combination_rounds::Dict{String,Vector{Int}}, and sample_signature filters by any(r -> min_round <= r <= max_round, rounds) so recording a same-round rival use on an expired signature (e.g., round=1 then round=10 with max_round=9, lookback=2) NEVER changes eligibility for later same-round agents, while round=10 becomes eligible when max_round=10.
+2. attempt_innovation! and create_innovation pass max_round = round - 1 in NF mode (SEQUENTIAL_DECISIONS_ENABLED=false) and pass round=round to record_combination!.
+3. test/test_tool_symmetry_strategic.jl covers both forward/reversed culled-pivot order+signal assertions AND the expired-lookback same-round reuse counterexample.
+
+Output concise Markdown:
+- Verdict: PASS (0 Blocking) or FAIL (N Blocking)
+- Status of NF Innovation Reuse Isolation (CLOSED / STILL OPEN) with file:line citations.

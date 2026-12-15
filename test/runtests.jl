@@ -203,6 +203,7 @@ using DataFrames
     include("test_demand_clamp.jl")
     include("test_snapshot.jl")
     include("test_io_roundtrip.jl")
+    include("test_nested_config_validation.jl")
     include("test_opportunity_evaluation.jl")
     include("test_perception.jl")
     include("test_sham_ai_placebo.jl")
@@ -211,10 +212,12 @@ using DataFrames
     include("test_tier_label_bonus_regression.jl")
     include("test_decision_utility_ai_bonus_regression.jl")
     include("test_ai_assisted_innovation_regression.jl")
+    include("test_outcome_action_attribution.jl")
     include("test_competitive_recursion_behavioral.jl")
     include("test_uncertainty_crowding_behavioral.jl")
     include("test_derivative_novelty_regression.jl")
     include("test_ai_signal_uncertainty_regression.jl")
+    include("test_pivot_signal_cache.jl")
     include("test_observable_ai_disconfirmation_regression.jl")
     include("test_variance_wiring.jl")
     include("test_confidence_outcome_diagnostics.jl")
@@ -230,7 +233,11 @@ using DataFrames
     include("test_supplemental_robustness_knobs.jl")
     include("test_opportunity_tail_clamp.jl")
     include("test_robustness_suite_wiring.jl")
+    include("test_venture_export_semantics.jl")
+    include("test_operating_cost_exit.jl")
     include("test_posthoc_strategic_counterfactuals.jl")
+    include("test_fixed_tier_remediation.jl")
+    include("test_tool_symmetry_strategic.jl")
 
 end
 

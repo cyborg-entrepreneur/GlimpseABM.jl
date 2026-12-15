@@ -1,31 +1,42 @@
 # GlimpseABM.jl
 
-Julia implementation of **GlimpseABM**, an agent-based model of AI-augmented
-entrepreneurial decision-making under Knightian uncertainty.
+Canonical Julia implementation of **GlimpseABM**, an agent-based model of AI-augmented entrepreneurial decision-making under Knightian uncertainty (*Into the Flux: AI Augmentation and the Paradox of Future Knowledge*, *Entrepreneurship Theory and Practice* Special Issue `ETP-2026-01-SI-0103`).
 
-The model operationalizes the four dimensions of Knightian uncertainty from
-Townsend et al. (2025, *Academy of Management Review*):
+The model operationalizes the four dimensions of Knightian uncertainty from Townsend et al. (2025, *Academy of Management Review*):
 
 1. **Actor ignorance** — information gaps about current states (first-order).
 2. **Practical indeterminism** — unpredictable execution outcomes.
-3. **Agentic novelty** — genuinely new possibilities created by action.
-4. **Competitive recursion** — strategic interdependence among actors.
+3. **Agentic novelty** — genuinely new possibilities created by entrepreneurial action.
+4. **Competitive recursion** — strategic interdependence and crowding among actors.
 
-AI is modeled as a set of capability/cost **tiers** (`none`, `basic`,
-`advanced`, `premium`/`frontier_ai`). These are abstract treatment conditions
-and adaptive adoption choices — not predictions about any specific system, and
-not a claim that the frontier tier is full AGI. The central object of study is
-the **paradox of future knowledge**: AI compresses first-order actor ignorance
-while shifting uncertainty downstream into the second-order dimensions, so that
-correlated, foresight-driven commitment can become self-undermining.
+AI is modeled as four capability/cost **tiers** (`none`, `basic`, `advanced`, and `premium` / `frontier_ai`). These represent abstract treatment conditions and adaptive adoption choices—not predictions about any specific system or a claim that the frontier tier is full AGI.
 
-## Requirements
+---
 
-- **Julia ≥ 1.9** (the package targets 1.9; see `Project.toml`).
-- The checked-in `Manifest.toml` was resolved under **Julia 1.12.3**. For an
-  exact reproduction, use Julia 1.12.x.
+## Certified Round 3 Release & Archival Tags
 
-## Setup
+This repository preserves the complete, unrewritten revision trail so editors and reviewers can audit every submission round directly:
+
+| Git Tag | Revision Milestone | Scope & Provenance |
+|---|---|---|
+| `v1-published-results-2026-01-31` | **Round 1 Submission (Jan 2026)** | Exact January 2026 codebase archived from commit `6179270` (`git checkout v1-published-results-2026-01-31`). |
+| `v2-r2-submitted-2026-07-23` | **Round 2 Submission (Jul 2026)** | Exact July 23, 2026 public package (`8215a12`, `flux_full_20260720_v1`); historical manifests archived in `manifests/r2_20260720_v1/`. |
+| `v3-r3-certified-2026-12-13` *(current `main`)* | **Round 3 Certified Release (Dec 2026)** | Canonical `src/` byte-identical to certified engine commit `82ac982` (`RUN_TAG = flux_r3_20261213_v2`, 8,900 paired ARC markets + 17-cell 30-seed third-order diagnostic sweep). Verified by 3,080 Julia + 16 Python tests, 5/5 blind cross-family Codex re-audit (`audit/`), 88/88 live cross-architecture seed replay (`max |Δsurv| = 0.00e+00`), and SHA-256 exhibit manifests (`manifests/r3_20261213_v2/`). |
+
+---
+
+## AI Assistance & Human Oversight Disclosure
+
+Throughout this project's roughly three-year evolution, the human authors conceived and directed every scientific element of the study—originating the theoretical framework, defining the Knightian uncertainty constructs and observable-only micro-primitives, anchoring exogenous parameters to empirical benchmarks, designing the experimental suites and counterfactual factorials, adjudicating every modeling decision and audit finding, and writing and interpreting the theoretical contributions. To translate those human-specified designs into a scalable computational codebase, the authors worked iteratively with AI coding tools that drafted the majority of the implementation code, Python-to-Julia refactoring, diagnostic probes, and test/exhibit scaffolding under continuous human architectural guidance and fail-closed executable verification.
+
+In addition, before Round 3 production execution, we commissioned an independent cross-family AI code audit (OpenAI Codex CLI `gpt-6-astra`, operating in a read-only sandbox strictly blind to all simulation outputs and manuscript prose across five risk dimensions). Every raw audit prompt, initial report, and 5/5 post-remediation sign-off report is archived verbatim in [`audit/`](audit/).
+
+---
+
+## Requirements & Setup
+
+- **Julia ≥ 1.11** (production ARC runs used **Julia 1.11.3**; local verification also passes bit-identically on **Julia 1.12.x**).
+- **Python ≥ 3.10** with `numpy` and `pandas` (for the multi-process strategic-anticipation suite, third-order sweep, analysis builders, and verification tools).
 
 From the repository root:
 
@@ -33,82 +44,77 @@ From the repository root:
 julia --project=. -e 'using Pkg; Pkg.instantiate()'
 ```
 
-On a Julia version other than 1.12.x, if instantiation reports a manifest
-mismatch, resolve dependencies fresh against the compatibility bounds in
-`Project.toml`:
+If using a different Julia minor version than `Manifest.toml`, resolve cleanly against `Project.toml`:
 
 ```bash
 julia --project=. -e 'using Pkg; Pkg.resolve(); Pkg.instantiate()'
 ```
 
-## Tests
+## Running the Test Suite (3,096 Checks)
 
 ```bash
+# 3,080 Julia unit, behavioral, placebo, fairness, and strategic-symmetry checks
 julia --project=. --threads=auto test/runtests.jl
+
+# Python statistical, panel-semantics, and Holm-adjustment regression checks
+python3 -m unittest discover -s test -p 'test_*.py'
 ```
 
-The regression suite covers configuration and calibration, market-condition
-schemas, agent decision paths, opportunity evaluation, crowding dynamics,
-confidence-based sizing, the four-dimensional uncertainty accounting, the
-paradox scorecard, and I/O round-trips.
+## Reproducing Round 3 Experiments & Audits
 
-## Reproducing the paper
+See [REPRODUCING.md](REPRODUCING.md) for exact production launch settings (`RUN_TAG = flux_r3_20261213_v2`, `BASE_SEED = 20260425`, `N_AGENTS = 1000`, `N_ROUNDS = 60`, `N_RUNS = 50`), historical Round 1 / Round 2 checkout commands, and verification instructions.
 
-See [REPRODUCING.md](REPRODUCING.md) for the mapping from each manuscript exhibit to its driver script, the production-run manifests (`manifests/`), and the supplementary appendices (`docs/supplementary_appendices.docx`).
-
-## Experiments
-
-All scripts run with `--project=.` and write generated outputs under `results/`
-(git-ignored). Population size, run count, and horizon are configurable through
-the `N_AGENTS`, `N_RUNS`, and `N_ROUNDS` environment variables.
+Quick entry points:
 
 ```bash
-# Primary mixed-tier analysis: survival, returns, the four Knightian
-# dimensions, and the paradox-of-future-knowledge scorecard.
-julia --project=. --threads=auto scripts/run_mixed_tier_analysis_full.jl
+# Main fixed-tier robustness & adoption suites (expanded / adoption presets)
+SUITE_PRESET=expanded VENTURE_PANEL=1 julia --project=. --threads=auto scripts/run_reviewer_robustness_suite.jl
+SUITE_PRESET=adoption VENTURE_PANEL=1 julia --project=. --threads=auto scripts/run_reviewer_robustness_suite.jl
 
-# Robustness & sensitivity suite — placebo, mechanism-decomposition,
-# alternative-specification, and boundary-condition checks.
-julia --project=. --threads=auto scripts/run_robustness_suite.jl --list   # list conditions
-julia --project=. --threads=auto scripts/run_robustness_suite.jl          # run the suite
+# 33-cell capacity identification & 9-cell post-hoc strategic suites
+julia --project=. --threads=auto scripts/run_capacity_identification_sweep.jl
+julia --project=. --threads=auto scripts/run_posthoc_strategic_counterfactuals.jl
 
-# Sensitivity sweep over the Knightian perception-weight family.
-julia --project=. --threads=auto scripts/run_knightian_weight_family_sweep.jl
+# 33-cell Round 3 strategic-anticipation factorial & 17-cell third-order diffusion/share sweep
+python3 scripts/run_strategic_anticipation_suite.py
+python3 scripts/run_third_order_share_sweep.py
 
-# Build paradox-centered tables (T1-T2) and figures (F1-F5) from a
-# robustness-suite results directory (auto-picks the newest by default).
-julia --project=. scripts/build_paradox_exhibits.jl --results results/robustness_<timestamp>
+# Visible choice-set overlap vs. realized concentration diagnostic probe
+julia --project=. scripts/probe_choice_set_overlap.jl
 ```
 
-## Package layout
+## Repository Layout
 
 ```text
-src/
-  GlimpseABM.jl          # Module entry point and exports
-  config.jl              # Model configuration and empirical calibration
-  models.jl              # Core data structures and realized returns
-  agents.jl              # Agent resources, decisions, learning, outcomes
-  information.jl         # AI/human information generation
-  knowledge.jl           # Knowledge signals and perception
-  innovation.jl          # Innovation and recombination mechanics
-  market.jl              # Market environment and opportunities
-  market_conditions.jl   # Market-condition schema and dynamics
-  uncertainty.jl         # Four-dimensional Knightian uncertainty tracking
-  simulation.jl          # Simulation orchestration
-  action_keys.jl         # Canonical action/metric key definitions
-  numpy_rng.jl           # Optional deterministic MT19937 stream
-  utils.jl               # Shared helpers
-  io.jl                  # Result serialization (CSV / JLD2 / Arrow)
+src/                              # Canonical Julia ABM engine (byte-identical to commit 82ac982)
+  GlimpseABM.jl                   # Module entry point and exports
+  config.jl                       # Model configuration and empirical calibration
+  models.jl                       # Core data structures and capacity-limited realized returns
+  agents.jl                       # Agent resources, decisions, learning, outcomes
+  information.jl                  # Independent/correlated AI & human information generation
+  knowledge.jl                    # Knowledge signals, perception, and disconfirmation
+  innovation.jl                   # Innovation, recombination, and endogenous niche creation
+  market.jl                       # Market environment, opportunities, and crowding load (I/K)
+  market_conditions.jl            # Typed market-condition schema
+  uncertainty.jl                  # Four-dimensional Knightian uncertainty tracking
+  strategy.jl                     # Audited tool-symmetry strategic-anticipation & routing rules
+  open_action.jl                  # Mid-venture focal-I/K pivot & directed opportunity creation
+  simulation.jl                   # Round orchestration (sequential SB & strict simultaneous NF)
+  action_keys.jl, numpy_rng.jl, utils.jl, io.jl
 
-scripts/
-  run_mixed_tier_analysis_full.jl     # Primary mixed-tier analysis
-  run_robustness_suite.jl             # Robustness & sensitivity suite
-  run_knightian_weight_family_sweep.jl# Perception-weight sensitivity sweep
-  build_paradox_exhibits.jl           # Tables and figures from suite output
-  _safe_stats.jl, _launch_metadata.jl # Shared script helpers
-
-test/
-  runtests.jl            # Full regression suite
+scripts/                          # All 5 production suites, third-order sweep, probes, replay & audit
+test/                             # 3,080 Julia + 16 Python regression checks
+arc/                              # Path-parameterized Slurm HPC launch contract
+manifests/
+  r3_20261213_v2/                 # Certified R3 manifests, SHA-256 digests, 88/88 replay, sweep CSVs
+  r2_20260720_v1/                 # Preserved historical Round 2 (July 20, 2026) manifests
+audit/
+  r3_codex_audit_20261213/        # Blind cross-family Codex initial audit prompts & raw reports
+  r3_codex_reaudit_20261213/      # Post-remediation Codex re-audit prompts & 5/5 PASS sign-offs
+docs/
+  supplementary_appendices.docx   # Historical Round 2 supplement (preserved for archival continuity)
+AUDIT_CORRECTIONS.md              # Chronological log of Sept 2026 & Dec 2026 R3 audit remediations
+REPRODUCING.md                    # Exact reproduction & cross-architecture verification guide
 ```
 
 ## Citation

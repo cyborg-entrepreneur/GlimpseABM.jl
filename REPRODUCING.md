@@ -1,60 +1,107 @@
-# Reproducing the reported results
+# Reproducing Certified Round 3 Results & Archival Revisions
 
-All results in the manuscript come from a single production run
-(`RUN_TAG = flux_full_20260720_v1`) executed with the code in this repository.
-The design is paired-seed deterministic: the same fifty seed identifiers recur
-across every condition, so all reported numbers reproduce exactly. The
-production run used the driver defaults — `BASE_SEED = 20260425` with
-`SUITE_SEED_MODE = "paired"` — so run *i* of every condition uses seed
-`20260425 + i`, i.e., seeds 20260426–20260475 for the fifty paired markets.
-Running any driver with its defaults therefore reproduces the reported
-numbers exactly.
+This guide documents exact launch settings and verification commands for the **certified Round 3 production package** (`RUN_TAG = flux_r3_20261213_v2`, canonical engine `src/` byte-identical to commit `82ac982`), as well as how to check out and audit the preserved **Round 1** and **Round 2** archival tags.
 
-## Analysis families → drivers
+---
 
-| Manuscript exhibit | Driver script | Primary outputs |
-|---|---|---|
-| Tables 4–6, Figures 2–4; Appendix Tables B1, B3 | `scripts/run_robustness_suite.jl` | `robustness_suite_per_run.csv`, `robustness_suite_summary.csv`, `robustness_suite_paired_treatment_effects.csv`, paradox scorecards |
-| Table 7, Figure 5 (endogenous adoption) | `scripts/run_robustness_suite.jl` (adoption preset; per-run telemetry under `adoption/`) | `robustness_suite_per_run.csv` (adoption cells), `adoption/` trajectories |
-| Appendix Table B2, Appendix Figure B2 (33-cell capacity grid) | `scripts/run_capacity_identification_sweep.jl` | capacity-identification per-run and summary files |
-| Appendix B5 (performed demand & strategic probes), Appendix Figure B3 | `scripts/run_posthoc_strategic_counterfactuals.jl` | post-hoc condition per-run and summary files |
-| Baseline ledger diagnostics (Table 4 Panel B; Appendix B4) | `scripts/run_mixed_tier_analysis_full.jl` | per-investment ledger and opportunity-set probes |
-| Knightian-weight sensitivity | `scripts/run_knightian_weight_family_sweep.jl` | weight-family sweep summaries |
-| Decorrelation / paradox-strength exhibits | `scripts/build_decorrelation_exhibit.jl`, `scripts/build_paradox_exhibits.jl` | derived exhibit tables from the suite CSVs |
+## 1. Certified Round 3 Production Package (`flux_r3_20261213_v2`)
 
-Population size, run count, and horizon are set with `N_AGENTS`, `N_RUNS`, and
-`N_ROUNDS`; condition subsets with `CONDITIONS=...`; presets with
-`SUITE_PRESET=...` (see the header of each driver).
+All five ARC production suites execute from a single frozen `src/` tree (`82ac982`) across **50 paired held-out markets** (`BASE_SEED = 20260425`, seeds `20260426–20260475`, `N_AGENTS = 1000`, `N_ROUNDS = 60`), totaling **8,900 paired markets** (`8,900,000` founder histories):
 
-## Run manifests
+1. **Expanded fixed-tier robustness battery (`expanded` preset):** 82 fixed mixed-tier conditions (`80` unique Holm-family contrasts + 2 saturation-verification probes) + 1 emergent baseline = 83 conditions (`4,150` markets).
+2. **Endogenous adoption & addenda (`adoption` preset):** 14 conditions (`700` markets).
+3. **Capacity-identification grid:** 33 cells (`1,650` markets).
+4. **Post-hoc strategic counterfactuals:** 9 cells matched to simultaneous `POSTHOC_BASELINE` (`450` markets).
+5. **Strategic-anticipation tool-symmetry factorial:** 33 pre-specified cells (`1,650` markets; 24 realistic tier-neutral burn `OPS = 1.5725` + 9 baseline burn continuity `OPS = 0.85`, decomposing exit/pivot, simultaneous `NF` vs. sequential `SB`, unilateral vs. symmetric anticipation, Poisson cognitive hierarchy $\tau = 1.5$, depth uplifts `+1/+2/+3`, calibrated forecasts, and free AI).
+6. **Standalone Third-Order Diagnostic Sweep (30 paired seeds):** 17 cells (`510` market evaluations; 5-step strategic-foresight diffusion ladder `25% → 100%` + 6-point Frontier population-share sweep `2% → 50%` under both reactive `BASELINE` and symmetric strategic `REAL_NF_C8FH`), verified bit-exact (`max |Δsurv| = 0.00e+00`, `max |ΔVC| = 1.11e-16`) against all 4 overlapping 50-seed ARC anchor cells.
 
-`manifests/` contains the condition manifests of the production run — one row
-per experimental condition with its design, preset, and seed mode — for the
-robustness suite (83 fixed-tier conditions), the adoption suite (14
-conditions), the 33-cell capacity-identification sweep, and the 9 strategic
-post-hoc conditions, together with `provenance_validation.csv`, the post-run
-validation that every suite's recorded run tag, commit, and parameter state
-matched the launched configuration. The commit hashes recorded there refer to
-the internal research repository from which the production run was launched;
-the engine code at that commit is mirrored exactly by this repository.
+### Exact Round 3 Launch Commands
 
-## Supplementary appendices
-
-`docs/supplementary_appendices.docx` contains the full supplementary
-appendices accompanying the manuscript: Appendix A (agent trait profile,
-domain-resolved AI capability, production design and calibration, the model
-formalization, and market regimes) and Appendix B (the complete results
-supplement, including the full 83-condition survival battery, the
-capacity-identification sweep, the full outcome-family estimates, and the
-performative-value and strategic-targeting analyses).
-
-## Tests
+Run from the repository root in a clean shell:
 
 ```bash
-julia --project=. --threads=auto test/runtests.jl
+export N_AGENTS=1000 N_ROUNDS=60 N_RUNS=50 BASE_SEED=20260425
+export SUITE_SEED_MODE=paired
+export NICHE_CANONICAL=on NICHE_SIGMA=1.5 NICHE_OPS=0.85 DERIVED_GATE=0.55
+export OPTION_B_TAIL=off HEAVY_TAIL_RETURNS=off
+export RUN_TAG=flux_r3_20261213_v2
+unset CONDITIONS DRY_RUN
+
+# Suite 1: Expanded fixed-tier robustness battery (83 conditions x 50 seeds)
+SUITE_PRESET=expanded VENTURE_PANEL=1 \
+  OUTPUT_DIR=results/reviewer_robustness_flux_r3_${RUN_TAG} \
+  julia --threads=auto --project=. scripts/run_reviewer_robustness_suite.jl
+
+# Suite 2: Endogenous adoption & fixed-tier addenda (14 conditions x 50 seeds)
+SUITE_PRESET=adoption VENTURE_PANEL=1 \
+  OUTPUT_DIR=results/adoption_flux_r3_${RUN_TAG} \
+  julia --threads=auto --project=. scripts/run_reviewer_robustness_suite.jl
+
+# Suite 3: 33-cell capacity identification grid
+OUTPUT_DIR=results/capacity_identification_flux_r3_${RUN_TAG} \
+  julia --threads=auto --project=. scripts/run_capacity_identification_sweep.jl
+
+# Suite 4: 9-cell post-hoc strategic counterfactuals (simultaneous NF matched)
+OUT_DIR=results/posthoc_strategic_flux_r3_${RUN_TAG} \
+  julia --threads=auto --project=. scripts/run_posthoc_strategic_counterfactuals.jl
+
+# Suite 5: 33-cell strategic-anticipation tool-symmetry factorial (multi-process pool)
+OUTPUT_DIR=results/strategic_anticipation_flux_r3_${RUN_TAG} \
+  python3 scripts/run_strategic_anticipation_suite.py
+
+# Standalone Third-Order Diffusion & Frontier-Share Diagnostic Sweep (17 cells x 30 seeds)
+SWEEP_N_RUNS=30 SWEEP_WORKERS=8 \
+  SWEEP_OUT_DIR=results/third_order_share_sweep \
+  python3 scripts/run_third_order_share_sweep.py
+
+# Choice-set overlap vs. realized concentration probe (N = 1,000, seeds 4242–4244)
+julia --project=. scripts/probe_choice_set_overlap.jl
 ```
 
-The regression suite (1,728 tests) covers configuration and calibration,
-market-condition schemas, agent decision paths, opportunity evaluation,
-crowding dynamics, the four-dimensional uncertainty accounting, the paradox
-scorecard, engine invariants, and I/O round-trips.
+For HPC Slurm execution, the exact path-parameterized submission contract used on Virginia Tech ARC is provided in [`arc/submit_flux_r3_arc_20261212.sh`](arc/submit_flux_r3_arc_20261212.sh) and `arc/job_flux_r3_*.sh`.
+
+Add `DRY_RUN=1` to any driver above to verify condition configuration builds without running simulations.
+
+---
+
+## 2. Certified Verification Manifests & Replay Checks
+
+All certified Round 3 summary tables, provenance records, SHA-256 source/output digests, cross-architecture seed-replay results, choice-set probe tables, and third-order sweep outputs are archived under [`manifests/r3_20261213_v2/`](manifests/r3_20261213_v2/):
+
+- `VERIFICATION_MANIFEST.md` — human-readable summary of all 8 verification gates.
+- `r3_numbers_registry.json` — single-source machine-readable registry of every certified 50-seed headline and robustness statistic.
+- `results_r3_arc_manifest.json` — SHA-256 cryptographic hashes of all 89 raw ARC CSVs and 44 generated manuscript exhibits.
+- `seed_replay_verification.csv` — 88/88 live cross-architecture replay checks (macOS ARM64 vs. ARC Linux x86_64; 66/88 bit-exact, `max |Δsurv| = 0.00e+00`, `max |ΔVC| = 1.67e-16`).
+- `provenance_validation.csv` — 72/72 provenance lock checks (`git_commit = 82ac982`, `git_code_dirty = false`).
+- `third_order_share_sweep/third_order_share_sweep_summary.csv` — 17-cell × 30-seed strategic diffusion & Frontier adoption-share threshold sweep.
+
+Once local simulation outputs exist under `results/`, run the two fail-closed verification commands:
+
+```bash
+python3 scripts/verify_r3_seed_replay.py --run-tag flux_r3_20261213_v2
+python3 scripts/audit_r3_exhibits_and_docx.py
+```
+
+---
+
+## 3. Auditing Historical Round 1 & Round 2 Submissions
+
+Do **not** overwrite Round 3 artifacts when auditing earlier rounds; use separate git worktrees:
+
+```bash
+# Round 1 (January 2026 submission codebase, archived from commit 6179270)
+git worktree add ../glimpse-r1-v1 v1-published-results-2026-01-31
+
+# Round 2 (July 23, 2026 submission codebase, flux_full_20260720_v1)
+git worktree add ../glimpse-r2-submitted v2-r2-submitted-2026-07-23
+```
+
+Historical Round 2 condition manifests are preserved untouched in [`manifests/r2_20260720_v1/`](manifests/r2_20260720_v1/), and the historical July 23 supplementary appendix document is retained in [`docs/supplementary_appendices.docx`](docs/supplementary_appendices.docx) for archival continuity.
+
+---
+
+## 4. Design Membership & Inference Rules
+
+- For the main causal survival battery (`expanded` preset), always filter `design == "fixed_mixed"` before computing Holm–Bonferroni adjustments (excluding `EMERGENT_ADOPTION_BASELINE`, which has `design == "emergent"`). Within the 82 fixed-tier conditions, two bit-identical saturation-verification probes (`DOSE_S1_FRONTIER_2X`, `DOSE_S1_FRONTIER_MAXX`) are deduplicated so the unique Holm family size is **80**.
+- Terminal wealth (`net_worth`) uses `wealth_valuation = "zero_recovery_at_exit"` (unsettled in-flight investments have zero recovery upon firm failure); legacy `historical_book_*` columns are retained separately for comparison.
+- Founder columns `terminal_innovativeness`, `terminal_competence`, and `terminal_ai_trust` are learned end-state traits and must not be used as baseline pre-treatment covariates.

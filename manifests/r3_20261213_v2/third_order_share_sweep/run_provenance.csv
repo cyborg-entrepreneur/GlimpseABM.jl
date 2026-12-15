@@ -1,0 +1,13 @@
+parameter,value
+timestamp,2026-12-15T11:10:40.082652
+julia_version,julia version 1.12.3
+git_commit,590728fdc0ba4ce84b2122ee7c46d767611e2416
+src_last_commit,82ac9826ec6ec2b69d9717e78d4e0bfae4b745bf
+src_dirty,false
+base_seed,20260425
+n_runs,30
+n_agents,1000
+n_rounds,60
+n_cells,17
+anchor_replay_max_surv_diff,0.00e+00
+anchor_replay_max_vc_diff,1.11e-16

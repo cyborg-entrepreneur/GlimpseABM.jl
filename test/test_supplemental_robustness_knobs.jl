@@ -71,7 +71,7 @@ end
 
 # ── 1. defaults ──────────────────────────────────────────────────────────────
 
-@testset "Robustness addendum: knob defaults are neutral" begin
+@testset "Reviewer addendum: knob defaults are neutral" begin
     config = EmergentConfig()
     @test config.AI_BIAS_INTENSITY == 1.0
     @test config.WEALTH_COMPUTE_SCALING == 0.0

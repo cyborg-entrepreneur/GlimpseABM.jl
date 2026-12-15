@@ -1,0 +1,19 @@
+You are performing a blind, read-only cross-family verification re-audit of the Julia GlimpseABM codebase at /Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia.
+
+STRICT BLINDNESS RULE: Do NOT read anything inside results/, manuscript/generated/, manuscript/figures/, .audit-runs/, or any .docx files. Inspect ONLY source code (src/, scripts/, test/) and run read-only inspection or small Julia probes if needed.
+
+DIMENSION: strategic-layer-symmetry (Re-Audit)
+
+Context on explicitly documented design boundary (do NOT re-flag as blocking unless violated in NF simultaneous mode):
+- Conditions prefixed SB (Submitted Sequential Base) intentionally set SEQUENTIAL_DECISIONS_ENABLED=true and SOCIAL_PROOF_WEIGHT=0.25 so late movers observe early_signals from earlier same-round movers.
+- Conditions prefixed NF (simultaneous benchmark) set SEQUENTIAL_DECISIONS_ENABLED=false and SOCIAL_PROOF_WEIGHT=0.0 and must exhibit ZERO same-round peeking.
+
+Verify specifically:
+1. DCAW (DECISION_CROWDING_AVERSION_WEIGHT > 0) in src/agents.jl (calculate_investment_utility and evaluate_portfolio_opportunities) and src/simulation.jl: does it strictly snapshot and read TS_ROUND_START_LOAD at round start with zero same-round peeking?
+2. ts_private_reach in src/agents.jl, opportunity_signal_strength in src/market.jl, and TS_ROUND_START_SIGNAL snapshotting in src/simulation.jl: is private discovery reach in strategic forecasts strictly immune to same-round rival mutations of total_invested, competition, and market_impact?
+3. Are there ANY remaining Blocking symmetry, observability, or same-round peeking leaks anywhere in the strategic-anticipation layer (src/agents.jl, src/simulation.jl, src/market.jl, scripts/strategic_anticipation_worker.jl, scripts/run_strategic_anticipation_suite.py)?
+
+Output a structured Markdown report with:
+- Verdict: PASS (0 Blocking) or FAIL (N Blocking)
+- Verification of prior Blocking items (CLOSED / STILL OPEN) with file:line citations
+- Any new Blocking or Should Fix findings with exact file:line citations and concrete failure mechanism.

@@ -1,0 +1,17 @@
+**Verdict: FAIL (2 Blocking)**
+
+| Item | Status | Evidence |
+|---|---|---|
+| B1 | CLOSED | Discovery uses frozen signals/load; snapshot predicate matches the requirement. [market.jl:853](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/src/market.jl:853), [simulation.jl:818](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/src/simulation.jl:818). |
+| B2 | **STILL OPEN** | Entry saturation is fixed, but pivot review falls back to live load for culled opportunities omitted from the snapshot. [agents.jl:1236](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/src/agents.jl:1236), [agents.jl:2303](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/src/agents.jl:2303), [simulation.jl:821](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/src/simulation.jl:821). |
+| B3 | CLOSED | Frozen load reaches perception through `config=env.config`. [uncertainty.jl:1957](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/src/uncertainty.jl:1957), [uncertainty.jl:2219](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/src/uncertainty.jl:2219). |
+| B4 | CLOSED | Pivot tagging, deferred trimming, same-round exclusion, and Phase 6 inclusion are implemented and verified with saturated history. [agents.jl:2392](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/src/agents.jl:2392), [uncertainty.jl:681](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/src/uncertainty.jl:681), [uncertainty.jl:2794](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/src/uncertainty.jl:2794), [uncertainty.jl:1197](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/src/uncertainty.jl:1197). |
+| SF-1 | CLOSED | Subnormal temperature selects canonical argmax; an additional probe verified the exact maximizing action and probability 1. [agents.jl:4771](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/src/agents.jl:4771). |
+
+Blocking findings:
+
+1. **Residual B2: culled-investment pivot leakage.** Culling permits outstanding investments to survive outside the market snapshot. In a production `step!` probe, two agents held $1.5m each against $1m capacity. Only the first agent pivoted; reversing iteration order reversed which agent retained its investment. Including the culled opportunity in the frozen-load control made both pivot. [market.jl:1387](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/src/market.jl:1387), [agents.jl:2352](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/src/agents.jl:2352).
+
+2. **New: NF innovation reuse exposes same-round rival combinations.** Creation immediately updates shared combination history; later agents sample that live history without a round filter. With both NF settings and default reuse probability, a paired probe using identical late-agent RNG seed `154` changed the selected combination to the earlier agent’s same-round combination. [innovation.jl:682](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/src/innovation.jl:682), [innovation.jl:294](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/src/innovation.jl:294), [innovation.jl:87](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/src/innovation.jl:87).
+
+All **59/59** assertions in [test_tool_symmetry_strategic.jl](/Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia/test/test_tool_symmetry_strategic.jl:244) passed; they do not cover these two cases. No files modified; excluded paths and documents remained unread.

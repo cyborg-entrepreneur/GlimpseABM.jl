@@ -620,7 +620,7 @@ end
 Sample a sector based on NVCA-weighted probabilities.
 """
 function _sample_sector_weighted(config::EmergentConfig, rng::AbstractRNG)::String
-    sectors = collect(keys(config.SECTOR_WEIGHTS))
+    sectors = sort!(collect(keys(config.SECTOR_WEIGHTS)))
     weights = [config.SECTOR_WEIGHTS[s] for s in sectors]
 
     # Normalize weights
@@ -1206,7 +1206,7 @@ function _execute_invest!(
         required = opportunity.capital_requirements
         min_required = required > 0.0 ? required * min_fraction : 0.0
         if required > 0.0 && invest_amount < min_required && capital >= min_required
-            invest_amount = min(max_invest, min_required)
+            invest_amount = min(effective_max, min_required)
         end
 
         invest_amount = min(invest_amount, capital)
@@ -1233,7 +1233,13 @@ function _execute_invest!(
     capacity_saturation_at_entry = if hasfield(typeof(opportunity), :capacity) &&
                                       hasfield(typeof(opportunity), :total_invested) &&
                                       opportunity.capacity > 0.0
-        opportunity.total_invested / opportunity.capacity
+        entry_invested = if !agent.config.SEQUENTIAL_DECISIONS_ENABLED &&
+                            haskey(agent.config.TS_ROUND_START_LOAD, opportunity.id)
+            agent.config.TS_ROUND_START_LOAD[opportunity.id] + invest_amount
+        else
+            Float64(opportunity.total_invested)
+        end
+        entry_invested / opportunity.capacity
     else
         0.0
     end
@@ -2129,10 +2135,11 @@ function _score_and_record_forecast_disconfirmation!(
     predicted_return::Union{Float64,Nothing},
     ai_confidence::Float64,
     success::Bool,
+    mid_round_pivot::Bool = false,
 )
     isnothing(predicted_return) && return nothing
     config = agent.config
-    ai_assisted = counts_as_ai_use(config, ai_tier)
+    ai_assisted = has_ai_info_advantage(config, ai_tier)
     recent_scores = get(agent.ai_learning.accuracy_estimates, domain, Float64[])
     recent_accuracy = isempty(recent_scores) ? 0.5 :
         mean(recent_scores[max(1, length(recent_scores) - 4):end])
@@ -2161,6 +2168,7 @@ function _score_and_record_forecast_disconfirmation!(
             accuracy_score=disconfirmation.accuracy_score,
             success=success,
             ai_assisted=ai_assisted,
+            mid_round_pivot=mid_round_pivot,
         )
     end
     return disconfirmation
@@ -2274,11 +2282,34 @@ function review_and_pivot_investments!(
         time_to_maturity = max(1, maturity_round - round_invested)
         progress = clamp((round - round_invested) / time_to_maturity, 0.0, 1.0)
 
-        # Commitment-time perceived crowding; compatibility/test records without the
-        # stored field measure no deterioration (conservative hold bias).
-        crowding_at_commit = Float64(get(investment,
-            "perceived_crowding_at_commitment", NaN))
-        isfinite(crowding_at_commit) || (crowding_at_commit = crowding_now)
+        # Focal opportunity I/K crowding deterioration (Issue #5B): when the
+        # investment record carries commitment-time saturation and the
+        # opportunity has positive capacity, evaluate crowding deterioration on
+        # THIS focal opportunity's own I/K load mapped through the convex
+        # crowding loss fraction 1 - exp(-λ · max(0, (I/K)/κ - 1)^γ). Fall back
+        # to market-wide perceived crowding when capacity_saturation_at_entry is
+        # absent (e.g. synthetic unit-test fixtures).
+        sat_entry = Float64(get(investment, "capacity_saturation_at_entry", NaN))
+        use_focal_ik = isfinite(sat_entry) &&
+                       hasfield(typeof(opp), :capacity) &&
+                       hasfield(typeof(opp), :total_invested) &&
+                       Float64(opp.capacity) > 0.0
+        eff_crowding_now = crowding_now
+        eff_crowding_at_commit = Float64(get(investment, "perceived_crowding_at_commitment", NaN))
+        isfinite(eff_crowding_at_commit) || (eff_crowding_at_commit = crowding_now)
+
+        if use_focal_ik
+            cap_o = Float64(opp.capacity)
+            invested_now = get(agent.config.TS_ROUND_START_LOAD, opp.id, Float64(opp.total_invested))
+            sat_now = max(0.0, invested_now) / cap_o
+            lam = Float64(agent.config.CROWDING_STRENGTH_LAMBDA)
+            gam = Float64(agent.config.CROWDING_CONVEXITY_GAMMA)
+            kap = max(1e-6, Float64(agent.config.CROWDING_CAPACITY_RATIO_K))
+            exc_entry = max(0.0, max(0.0, sat_entry) / kap - 1.0)
+            exc_now = max(0.0, sat_now / kap - 1.0)
+            eff_crowding_at_commit = exc_entry > 0.0 ? clamp(1.0 - exp(-lam * exc_entry^gam), 0.0, 1.0) : 0.0
+            eff_crowding_now = exc_now > 0.0 ? clamp(1.0 - exp(-lam * exc_now^gam), 0.0, 1.0) : 0.0
+        end
 
         # Instrument input: the stored commitment-time estimate, RAW per F1
         # (instrument_estimated_return, falling back to the decision-basis
@@ -2291,8 +2322,8 @@ function review_and_pivot_investments!(
         should_pivot, _, recoverable_per_dollar = pivot_trigger(
             agent.config;
             progress=progress,
-            crowding_now=crowding_now,
-            crowding_at_commit=crowding_at_commit,
+            crowding_now=eff_crowding_now,
+            crowding_at_commit=eff_crowding_at_commit,
             decision_confidence=Float64(get(investment, "decision_confidence", 0.5)),
             est_multiple=est_multiple,
         )
@@ -2358,6 +2389,7 @@ function review_and_pivot_investments!(
             predicted_return=stored_est,
             ai_confidence=Float64(get(investment, "ai_confidence", 0.5)),
             success=false,
+            mid_round_pivot=true,
         )
 
         # F2c CALIBRATION: mirror the maturity-path confidence-outcome
@@ -3189,7 +3221,9 @@ function choose_ai_level(
             end
         end
         if !isempty(comps)
-            raw_burn *= 1.0 + mean(comps) * 0.2
+            opcost_w = max(0.0, Float64(agent.config.COMPETITION_OPCOST_WEIGHT))
+            opcost_cap = max(1.0, Float64(agent.config.COMPETITION_OPCOST_MAX_MULT))
+            raw_burn *= min(opcost_cap, 1.0 + mean(comps) * opcost_w)
         end
     end
     operating_cost = max(raw_burn, 1.0)
@@ -3467,6 +3501,14 @@ function calculate_investment_utility(
                               agent.resources.component_knowledge) : nothing
 
     max_score = 0.0
+    s3_defer = ladder_active && strategy_uses_s3(agent.config.STRATEGY_MODE)
+    s3_deferred = s3_defer ? Tuple{Opportunity,Float64,Union{Information,Nothing}}[] : nothing
+    ts_part_active = agent.config.TOOL_SYMMETRY_ENABLED &&
+                     agent.config.TOOL_SYMMETRY_PARTICIPATION &&
+                     !isnothing(market) &&
+                     effective_ai_level in agent.config.TOOL_SYMMETRY_TIERS &&
+                     tool_symmetry_depth(agent) > 0
+    ts_part_evals = ts_part_active ? OpportunityEvaluation[] : nothing
     for opp in decision_opportunities
         # Propagate the visible Information fields (est_return, est_uncertainty,
         # confidence) so evaluate_opportunity_basic can use tier-aware
@@ -3527,12 +3569,68 @@ function calculate_investment_utility(
         # low-confidence penalty softening, mirrored at the ranking site in
         # evaluate_portfolio_opportunities so the invest-vs-not utility and the
         # chosen opportunity move together.
-        if ladder_active
+        if ladder_active && !s3_defer
             base_score *= strategy_score_multiplier(
                 agent.config, ladder_edges, opp, strategy_info, perception)
         end
 
-        max_score = max(max_score, base_score)
+        # Mirror DECISION_CROWDING_AVERSION_WEIGHT (CAPACITY_AWARE_SELECTION) in
+        # invest-vs-other action utility as well as portfolio ranking, so
+        # capacity-aware founders can choose explore/innovate/maintain when all
+        # visible opportunities are heavily oversubscribed.
+        decision_crowd_w = agent.config.DECISION_CROWDING_AVERSION_WEIGHT
+        if decision_crowd_w > 0.0 &&
+           hasfield(typeof(opp), :capacity) &&
+           hasfield(typeof(opp), :total_invested) &&
+           opp.capacity > 0.0
+            decision_invested = get(agent.config.TS_ROUND_START_LOAD, opp.id, Float64(opp.total_invested))
+            decision_sat = decision_invested / opp.capacity
+            decision_excess = max(0.0,
+                decision_sat / agent.config.CROWDING_CAPACITY_RATIO_K - 1.0)
+            if decision_excess > 0.0
+                base_score *= exp(-decision_crowd_w *
+                    agent.config.CROWDING_STRENGTH_LAMBDA *
+                    decision_excess ^ agent.config.CROWDING_CONVEXITY_GAMMA)
+            end
+        end
+
+        if s3_defer
+            push!(s3_deferred, (opp, base_score, strategy_info))
+        else
+            max_score = max(max_score, base_score)
+            if ts_part_active
+                push!(ts_part_evals, OpportunityEvaluation(;
+                    opportunity=opp, final_score=base_score,
+                    ai_level_used=effective_ai_level,
+                    estimated_return=est_return))
+            end
+        end
+    end
+
+    if s3_defer && !isempty(s3_deferred)
+        confs = [Float64(inf.confidence) for (_, _, inf) in s3_deferred if !isnothing(inf)]
+        s3_conf_ref = length(confs) >= 4 ? Float64(median(confs)) : 0.5
+        for (opp, bscore, sinfo) in s3_deferred
+            adj_score = bscore * strategy_score_multiplier(
+                agent.config, ladder_edges, opp, sinfo, perception;
+                conf_reference=s3_conf_ref)
+            max_score = max(max_score, adj_score)
+            if ts_part_active
+                push!(ts_part_evals, OpportunityEvaluation(;
+                    opportunity=opp, final_score=adj_score,
+                    ai_level_used=effective_ai_level,
+                    estimated_return=isnothing(sinfo) ? 1.0 : Float64(sinfo.estimated_return)))
+            end
+        end
+    end
+
+    # Addendum 12: strategic participation. The value of investing uses the best
+    # opportunity score after applying the anticipated-crowding discount, without
+    # overwriting the ranking-stage forecast log (record_forecast=false).
+    if ts_part_active && !isempty(ts_part_evals)
+        pm = tool_symmetry_multipliers(agent, market, ts_part_evals, effective_ai_level;
+                                       record_forecast=false)
+        max_score = maximum(ts_part_evals[i].final_score * pm[i] for i in eachindex(ts_part_evals); init=0.0)
     end
 
     scaled_score = stable_sigmoid(max_score - 1.0)
@@ -3707,8 +3805,13 @@ function calculate_exploration_utility(
 
     rich_knowledge_penalty = clamp(avg_knowledge - 0.25, 0.0, 1.0)
 
+    # Over-reliance on AI dampens human exploration only when the agent uses an
+    # AI tool with higher information quality than unaided intuition (avoiding
+    # penalizing "none" agents by an unused ai_trust trait and preventing a
+    # label leak in NO_INFORMATION_ADVANTAGE_FREE).
     ai_trust_level = Float64(get(agent.traits, "ai_trust", 0.5))
-    trust_penalty = max(0.0, ai_trust_level - 0.5) * 0.45
+    trust_penalty = has_ai_info_advantage(agent.config, ai_level) ?
+        max(0.0, ai_trust_level - 0.5) * 0.45 : 0.0
 
     recursion_penalty = max(0.0, recursive_pressure - 0.5) * 0.2
     # No tier-specific modification - let behavior emerge naturally
@@ -3871,7 +3974,9 @@ function evaluate_opportunity_basic(
     # Regime multiplier (const lookup — see _REGIME_MULTIPLIER at top of file)
     score *= get(_REGIME_MULTIPLIER, market_conditions.regime, 1.0)
 
-    # Sector knowledge
+    # Sector knowledge (blended with component-ID overlap when
+    # ENABLE_OPPORTUNITY_COMPONENTS is active so OPPORTUNITY_COMPONENT_FIT_ON
+    # genuinely differentiates opportunities in reactive scoring too).
     sector_knowledge = sector_familiarity(
         agent.resources.knowledge,
         opportunity.sector;
@@ -3879,6 +3984,14 @@ function evaluate_opportunity_basic(
         config=agent.config,
         default=0.1,
     )
+    if agent.config.ENABLE_OPPORTUNITY_COMPONENTS &&
+       !isempty(opportunity.knowledge_components) &&
+       !isempty(agent.resources.component_knowledge)
+        comp_overlap = count(c -> c in agent.resources.component_knowledge,
+                             opportunity.knowledge_components) /
+                       length(opportunity.knowledge_components)
+        sector_knowledge = 0.5 * sector_knowledge + 0.5 * comp_overlap
+    end
     score *= 1.0 + sector_knowledge * 0.5
 
     return max(0.1, score)
@@ -3907,7 +4020,7 @@ function apply_uncertainty_adjustments(
     # Social proof (herding tendency)
     analytical = get(agent.traits, "analytical_ability", 0.5)
     social_sensitivity = 1.0 - analytical
-    social_bonus = 1.0 + opportunity.competition * social_sensitivity * 0.25
+    social_bonus = 1.0 + opportunity.competition * social_sensitivity * agent.config.SOCIAL_PROOF_WEIGHT
     adjusted *= social_bonus
 
     # Creator bonus: any founder-created
@@ -3922,6 +4035,275 @@ function apply_uncertainty_adjustments(
     end
 
     return max(0.01, adjusted)
+end
+
+"""
+Tool-symmetry strategic anticipation rule (Editor R2 specification, Sections 2–17).
+Computes the anticipated-crowding multiplier `m_hat` for each candidate opportunity
+using only the founder's own appraisals, existing model parameters, start-of-round
+observable `I_o / K_o` (never current-round rival choices), and lagged public tier
+statistics. Level-k reasoning iterates peers' choice shares across levels 1..depth
+(or a Poisson cognitive-hierarchy mixture over levels 0..k-1 when TOOL_SYMMETRY_CH
+is enabled).
+"""
+function ts_own_depth(agent::EmergentAgent)::Int
+    cfg = agent.config
+    u = Float64(hash((cfg.RANDOM_SEED, agent.id, 0x43484450)) % UInt(1_000_000_007)) / 1_000_000_007.0
+    tau = cfg.TOOL_SYMMETRY_CH_TAU
+    k = 0
+    p = exp(-tau)
+    c = p
+    while u > c && k < 6
+        k += 1
+        p *= tau / k
+        c += p
+    end
+    return k
+end
+
+function ts_capability_index(cfg, tier::String)::Float64
+    qn = Float64(cfg.AI_LEVELS["none"].info_quality)
+    qf = Float64(cfg.AI_LEVELS["premium"].info_quality)
+    qt = Float64(cfg.AI_LEVELS[tier].info_quality)
+    return qf > qn ? clamp((qt - qn) / (qf - qn), 0.0, 1.0) : 0.0
+end
+
+ts_expected_uplift(cfg, tier::String) =
+    2.0 * cfg.TOOL_SYMMETRY_UPLIFT_SCALE * ts_capability_index(cfg, tier)
+
+function ts_ai_uplift(agent::EmergentAgent)::Int
+    cfg = agent.config
+    cfg.TOOL_SYMMETRY_UPLIFT_SCALE == 0.0 && return 0
+    tier = behavior_ai_level(cfg, get_ai_level(agent))
+    u = ts_expected_uplift(cfg, tier)
+    base = floor(Int, u)
+    frac = u - base
+    # Dedicated deterministic generator from (seed, id) independent of ts_own_depth
+    # and consuming zero draws from the simulation's behavioral RNG streams.
+    r = rand(Random.Xoshiro(hash((cfg.RANDOM_SEED, agent.id, 0x55504c46))))
+    return base + (r < frac ? 1 : 0)
+end
+
+function ts_ch_weights(k::Int, tau::Float64)::Vector{Float64}
+    w = [exp(-tau) * tau^i / factorial(i) for i in 0:(k - 1)]
+    return w ./ sum(w)
+end
+
+function ts_ch_mixture_shares(
+    scores::Vector{Float64},
+    level_ms::Vector{Vector{Float64}},
+    tau::Float64,
+    T::Float64,
+)
+    pw = ts_ch_weights(length(level_ms), tau)
+    sh = zeros(length(scores))
+    for (i, mi) in enumerate(level_ms)
+        zi = (scores .* mi) ./ T
+        all(isfinite, zi) || return nothing
+        wi = exp.(zi .- maximum(zi))
+        sh .+= pw[i] .* (wi ./ sum(wi))
+    end
+    return sh
+end
+
+function tool_symmetry_depth(agent::EmergentAgent)::Int
+    cfg = agent.config
+    if cfg.TOOL_SYMMETRY_CH
+        cfg.TOOL_SYMMETRY_CH_FIXED_DEPTH > 0 && return cfg.TOOL_SYMMETRY_CH_FIXED_DEPTH
+        return min(6, ts_own_depth(agent) + ts_ai_uplift(agent))
+    end
+    d = cfg.TOOL_SYMMETRY_DEPTH
+    d > 0 && return d
+    # Random depth in {1, 2, 3} drawn once per founder per market from run seed (F2).
+    return 1 + Int(hash((cfg.RANDOM_SEED, agent.id, 0x54534450)) % UInt(3))
+end
+
+function ts_calib_factor(cfg, t::String, u::String)::Float64
+    S = cfg.TS_CALIB_SUMS
+    return (get(S, "R|$t|$u", 0.0) + 1.0) / (get(S, "F|$t|$u", 0.0) + 1.0)
+end
+
+function ts_eligible_private_count(agent::EmergentAgent, market)::Int
+    priv_ids = agent.resources.private_opportunity_ids
+    return count(o -> !o.discovered && (o.id in priv_ids || o.created_by == agent.id),
+                 market.opportunities)
+end
+
+"""
+Observable cumulative probability that a peer of tier `u` holds opportunity `opp`
+in its eligible pool at this round, using only public tier parameters and
+observable opportunity fields (zero peeking at other agents' private sets).
+Public opportunities (`opp.discovered`) have reach 1.0. A founder's own brand-new
+creation (`created_by == agent_id && age <= 0`) has reach 0.0 (genuinely
+creator-exclusive in its birth round). Otherwise, reach follows the model's
+private-discovery intensity over `max(1, opp.age)` rounds.
+"""
+function ts_private_reach(cfg, u::String, opp::Opportunity, agent_id::Int)::Float64
+    opp.discovered && return 1.0
+    if !isnothing(opp.created_by) && opp.created_by == agent_id && opp.age <= 0
+        return 0.0
+    end
+    prof = get(cfg.AI_LEVELS, u, cfg.AI_LEVELS["none"])
+    q_u = Float64(prof.info_quality)
+    b_u = Float64(prof.info_breadth)
+    ai_cap = exp(4.0 * ((q_u + b_u) - 0.45))
+    # Population-mean human_attention (0.60) and baseline sector familiarity (~0.15 -> 0.1925 fit).
+    # Read start-of-round signal snapshot so private-reach forecasts never peek
+    # at same-round rival commitments, competition, or market_impact mutations.
+    sig = haskey(cfg.TS_ROUND_START_SIGNAL, opp.id) ?
+        cfg.TS_ROUND_START_SIGNAL[opp.id] :
+        opportunity_signal_strength(opp; invested_override=get(cfg.TS_ROUND_START_LOAD, opp.id, nothing))
+    intensity = 0.012 * sig * (0.60 * ai_cap) * 0.1925
+    (!isfinite(intensity) || intensity <= 0.0) && return 0.0
+    p_disc = 1.0 - exp(-intensity)
+    age_eff = max(1, Int(opp.age))
+    return clamp(1.0 - (1.0 - p_disc)^age_eff, 0.0, 1.0)
+end
+
+struct TSPeerSpec
+    same::Bool
+    u::String
+    q::Float64
+    cov::Float64
+    vbar::Float64
+    n::Float64
+    pi::Float64
+    abar::Float64
+    kap::Float64
+end
+
+function tool_symmetry_multipliers(
+    agent::EmergentAgent,
+    market,
+    evaluations,
+    tier::String;
+    record_forecast::Bool = true,
+)::Vector{Float64}
+    cfg = agent.config
+    L = cfg.TS_LAGGED_STATS
+    n_opp = length(evaluations)
+    # Round 1 (before lagged public statistics exist): no anticipation.
+    haskey(L, "n_$tier") || return ones(n_opp)
+    scores = Vector{Float64}(undef, n_opp)
+    @inbounds for j in 1:n_opp
+        sc = Float64(evaluations[j].final_score)
+        isfinite(sc) || return ones(n_opp)
+        scores[j] = sc
+    end
+    n_pub = max(1, count(o -> o.discovered, market.opportunities))
+    n_vis_pub = count(e -> e.opportunity.discovered, evaluations)
+    counted = cfg.TOOL_SYMMETRY_CROSS_TIER ?
+        [u for u in ("none", "basic", "advanced", "premium") if haskey(cfg.AI_LEVELS, u)] : [tier]
+    peers = TSPeerSpec[]
+    sizehint!(peers, length(counted))
+    for u in counted
+        if haskey(L, "cov_$u") && haskey(L, "vbar_$u")
+            cov = Float64(L["cov_$u"])
+            vbar = max(1.0, Float64(L["vbar_$u"]))
+        elseif u == tier
+            n_elig_own = max(1, n_pub + ts_eligible_private_count(agent, market))
+            cov = clamp(Float64(n_opp) / Float64(n_elig_own), 0.0, 1.0)
+            vbar = max(1.0, Float64(n_opp))
+        else
+            prof = cfg.AI_LEVELS[u]
+            q_u = Float64(prof.info_quality)
+            b_u = Float64(prof.info_breadth)
+            # Standalone fallback when lagged cov_u/vbar_u are absent: use public pool n_pub
+            # (never pollute peer tier u with focal agent's own private count).
+            cov = 1.0 - exp(-1.4 * (3.0 + 60.0 * b_u) * (1.0 + q_u) / n_pub)
+            vbar = max(1.0, cov * n_pub)
+        end
+        q = Float64(cfg.AI_LEVELS[u].info_quality)
+        n = get(L, "n_$u", 0.0) - (u == tier ? 1.0 : 0.0)
+        push!(peers, TSPeerSpec(
+            u == tier,
+            u,
+            q,
+            clamp(cov, 0.0, 1.0),
+            vbar,
+            max(0.0, n),
+            get(L, "pi_$u", 0.0),
+            get(L, "abar_$u", 0.0),
+            cfg.TOOL_SYMMETRY_CALIBRATED ? ts_calib_factor(cfg, tier, u) : 1.0,
+        ))
+    end
+    n_peers = length(peers)
+    reach_mat = Matrix{Float64}(undef, n_opp, n_peers)
+    @inbounds for pi_idx in 1:n_peers
+        u = peers[pi_idx].u
+        for j in 1:n_opp
+            reach_mat[j, pi_idx] = ts_private_reach(cfg, u, evaluations[j].opportunity, agent.id)
+        end
+    end
+    T = max(1e-6, Float64(cfg.DECISION_TEMPERATURE))
+    lam = cfg.CROWDING_STRENGTH_LAMBDA
+    gam = cfg.CROWDING_CONVEXITY_GAMMA
+    kap = cfg.CROWDING_CAPACITY_RATIO_K
+    m = ones(n_opp)
+    nhat_last = zeros(n_opp)
+    calib = cfg.TOOL_SYMMETRY_CALIBRATED
+    raw_last = (calib && record_forecast) ?
+        [Dict{String,Float64}(p.u => 0.0 for p in peers) for _ in 1:n_opp] : nothing
+    depth = tool_symmetry_depth(agent)
+    level_ms = [ones(n_opp)]
+    f_nopp = Float64(n_opp)
+    for _level in 1:depth
+        if cfg.TOOL_SYMMETRY_CH
+            sh = ts_ch_mixture_shares(scores, level_ms, cfg.TOOL_SYMMETRY_CH_TAU, T)
+            isnothing(sh) && return ones(n_opp)
+        else
+            adj = scores .* m
+            z = adj ./ T
+            all(isfinite, z) || return ones(n_opp)
+            w = exp.(z .- maximum(z))
+            sh = w ./ sum(w)
+        end
+        newm = ones(n_opp)
+        for j in 1:n_opp
+            opp = evaluations[j].opportunity
+            K = Float64(opp.capacity)
+            load = get(cfg.TS_ROUND_START_LOAD, opp.id, Float64(opp.total_invested))
+            if !(isfinite(K) && K > 0.0 && isfinite(load))
+                if !isnothing(raw_last)
+                    for p in peers
+                        raw_last[j][p.u] = NaN
+                    end
+                end
+                continue
+            end
+            if cfg.TOOL_SYMMETRY_OWN_TICKET
+                load += get(L, "abar_$tier", 0.0)
+            end
+            nh = 0.0
+            @inbounds for pi_idx in 1:n_peers
+                p = peers[pi_idx]
+                reach = reach_mat[j, pi_idx]
+                if reach > 0.0
+                    # Scale focal choice share sh[j] from focal visible size n_opp to peer tier's vbar
+                    sh_peer = p.same ? sh[j] : min(1.0, sh[j] * (f_nopp / p.vbar))
+                    nhat_raw = p.n * p.pi * p.cov * reach * (p.q * sh_peer + (1.0 - p.q) / p.vbar)
+                    nhat_u = nhat_raw * p.kap
+                    p.same && (nh += nhat_u)
+                    load += nhat_u * p.abar
+                    !isnothing(raw_last) && (raw_last[j][p.u] = nhat_raw)
+                else
+                    !isnothing(raw_last) && (raw_last[j][p.u] = 0.0)
+                end
+            end
+            nhat_last[j] = nh
+            ex = max(0.0, load / K / kap - 1.0)
+            newm[j] = exp(-lam * ex^gam)
+        end
+        m = newm
+        push!(level_ms, newm)
+    end
+    if record_forecast
+        cfg.TS_LAST_NHAT[agent.id] = Dict(evaluations[j].opportunity.id => nhat_last[j] for j in 1:n_opp)
+        if !isnothing(raw_last)
+            cfg.TS_LAST_NHAT_TIER[agent.id] = Dict(evaluations[j].opportunity.id => raw_last[j] for j in 1:n_opp)
+        end
+    end
+    return m
 end
 
 """
@@ -4069,6 +4451,12 @@ function evaluate_portfolio_opportunities(
         strategy_edge_context(agent.config, agent.resources.knowledge,
                               opp_pool,
                               agent.resources.component_knowledge) : nothing
+    s3_conf_ref = if ladder_active && strategy_uses_s3(agent.config.STRATEGY_MODE) &&
+                     length(info_cache_local) >= 4
+        Float64(median(Float64(inf.confidence) for inf in values(info_cache_local)))
+    else
+        0.5
+    end
 
     for opp in opp_pool
         # estimated_returns is populated for every opp earlier in this function;
@@ -4118,7 +4506,8 @@ function evaluate_portfolio_opportunities(
         # the sort, mirroring the calculate_investment_utility hook.
         if ladder_active
             final_score *= strategy_score_multiplier(
-                agent.config, ladder_edges, opp, strategy_info, perception)
+                agent.config, ladder_edges, opp, strategy_info, perception;
+                conf_reference=s3_conf_ref)
         end
 
         # Per-niche crowding aversion: the agent
@@ -4132,7 +4521,8 @@ function evaluate_portfolio_opportunities(
            hasfield(typeof(opp), :capacity) &&
            hasfield(typeof(opp), :total_invested) &&
            opp.capacity > 0.0
-            decision_sat = opp.total_invested / opp.capacity
+            decision_invested = get(agent.config.TS_ROUND_START_LOAD, opp.id, Float64(opp.total_invested))
+            decision_sat = decision_invested / opp.capacity
             decision_excess = max(0.0,
                 decision_sat / agent.config.CROWDING_CAPACITY_RATIO_K - 1.0)
             if decision_excess > 0.0
@@ -4166,6 +4556,17 @@ function evaluate_portfolio_opportunities(
             posthoc_weak_agent_visible_pool_size = weak_agent_visible_pool_size,
         )
         push!(evaluations, eval_record)
+    end
+
+    if agent.config.TOOL_SYMMETRY_ENABLED && !isnothing(market) &&
+       effective_ai_level in agent.config.TOOL_SYMMETRY_TIERS && !isempty(evaluations) &&
+       tool_symmetry_depth(agent) > 0
+        # Rank on final_score * m_hat (spec step 6); preserve unadjusted final_score
+        # on OpportunityEvaluation records so investment sizing is unchanged (A1).
+        mult = tool_symmetry_multipliers(agent, market, evaluations, effective_ai_level;
+                                         record_forecast=true)
+        order = sortperm([evaluations[i].final_score * mult[i] for i in eachindex(evaluations)], rev=true)
+        return evaluations[order]
     end
 
     # Single sort by final_score (which now reflects AI-tier-aware estimate)
@@ -4236,13 +4637,19 @@ function make_decision!(
     perception = if !isnothing(uncertainty_env)
         agent_traits = agent.traits
         visible_opps = opportunities
+        # Pass component knowledge IDs when ENABLE_OPPORTUNITY_COMPONENTS is on
+        # so perceive_uncertainty intersects component IDs with component IDs
+        # rather than sector names (which always returned 0 overlap).
+        perception_agent_knowledge = (agent.config.ENABLE_OPPORTUNITY_COMPONENTS &&
+                                      !isempty(agent.resources.component_knowledge)) ?
+            agent.resources.component_knowledge : Set(keys(agent.resources.knowledge))
         perceive_uncertainty(
             uncertainty_env,
             agent_traits,
             visible_opps,
             market_conditions;
             ai_level=decision_ai_level,
-            agent_knowledge=Set(keys(agent.resources.knowledge)),
+            agent_knowledge=perception_agent_knowledge,
             sector_knowledge=agent.resources.knowledge,
             action_history=agent.action_history,
             ai_learning_profile=agent.ai_learning,
@@ -4361,11 +4768,35 @@ function make_decision!(
             "use (make_decision! softmax). Require > 0.")
         temperature *= decision_temperature
     end
-    total = sum(exp(u / temperature) for u in values(noisy_utilities))
-    if total > 0
-        probs = Dict(a => exp(u / temperature) / total for (a, u) in noisy_utilities)
+    if temperature <= 0.0
+        # Subnormal positive DECISION_TEMPERATURE can underflow temperature to 0.0:
+        # select deterministic argmax in canonical action order (zero-temperature limit).
+        action_order = ("invest", "innovate", "explore", "maintain")
+        best_action = "maintain"
+        best_val = -Inf
+        for a in action_order
+            v = Float64(get(noisy_utilities, a, -Inf))
+            if isfinite(v) && v > best_val
+                best_val = v
+                best_action = a
+            end
+        end
+        probs = Dict(a => (a == best_action ? 1.0 : 0.0) for a in action_order)
     else
-        probs = Dict("maintain" => 1.0, "invest" => 0.0, "innovate" => 0.0, "explore" => 0.0)
+        total = sum(exp(u / temperature) for u in values(noisy_utilities))
+        if isfinite(total) && total > 0
+            probs = Dict(a => exp(u / temperature) / total for (a, u) in noisy_utilities)
+        else
+            # Overflow-safe max-shift fallback for very small DECISION_TEMPERATURE
+            # values (preserves exact floating-point identity in the normal regime).
+            u_max = maximum(values(noisy_utilities))
+            shifted_total = sum(exp((u - u_max) / temperature) for u in values(noisy_utilities))
+            if isfinite(shifted_total) && shifted_total > 0
+                probs = Dict(a => exp((u - u_max) / temperature) / shifted_total for (a, u) in noisy_utilities)
+            else
+                probs = Dict("maintain" => 1.0, "invest" => 0.0, "innovate" => 0.0, "explore" => 0.0)
+            end
+        end
     end
 
     # Sample action
@@ -4597,7 +5028,8 @@ Update agent state from an outcome.
 function update_state_from_outcome!(
     agent::EmergentAgent,
     outcome::Dict{String,Any};
-    ai_was_accurate::Union{Bool,Nothing} = nothing
+    ai_was_accurate::Union{Bool,Nothing} = nothing,
+    source_action::Union{String,Nothing} = get(outcome, "action", nothing)
 )
     # This function performs no capital bookkeeping: the caller applies capital
     # changes before calling it (in the matured-investment path,
@@ -4613,7 +5045,8 @@ function update_state_from_outcome!(
 
     # Update traits from experience
     was_successful = get(outcome, "success", false)
-    evolve_traits_from_experience!(agent, was_successful, ai_used; ai_was_accurate=ai_was_accurate)
+    evolve_traits_from_experience!(agent, was_successful, ai_used;
+        ai_was_accurate=ai_was_accurate, source_action=source_action)
     update_uncertainty_response_from_outcome!(agent, outcome)
 
     # Store outcome
@@ -4660,7 +5093,8 @@ function evolve_traits_from_experience!(
     agent::EmergentAgent,
     successful_action::Bool,
     used_ai::Bool;
-    ai_was_accurate::Union{Bool,Nothing} = nothing
+    ai_was_accurate::Union{Bool,Nothing} = nothing,
+    source_action::Union{String,Nothing} = nothing
 )
     # Competence evolution
     target_competence = successful_action ? 1.0 : 0.0
@@ -4674,8 +5108,9 @@ function evolve_traits_from_experience!(
     agent.traits["competence"] = clamp(new_competence, 0.0, 1.0)
     agent.competence = agent.traits["competence"]
 
-    # Innovativeness evolves toward successful innovation
-    if agent.last_action == "innovate"
+    # Attribute learning to the action that generated this outcome. A matured
+    # investment is independent of the founder's most recent action.
+    if source_action == "innovate"
         current_innov = agent.innovativeness
         target_innov = successful_action ? min(1.0, current_innov + 0.1) : max(0.0, current_innov - 0.05)
         agent.innovativeness = 0.9 * current_innov + 0.1 * target_innov
@@ -4870,7 +5305,9 @@ function estimate_operational_costs(
         end
         if !isempty(competitions)
             avg_competition = mean(competitions)
-            base_cost *= 1.0 + avg_competition * 0.2
+            opcost_w = max(0.0, Float64(agent.config.COMPETITION_OPCOST_WEIGHT))
+            opcost_cap = max(1.0, Float64(agent.config.COMPETITION_OPCOST_MAX_MULT))
+            base_cost *= min(opcost_cap, 1.0 + avg_competition * opcost_w)
         end
     end
 

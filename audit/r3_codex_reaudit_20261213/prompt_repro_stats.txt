@@ -1,0 +1,21 @@
+You are performing a blind, read-only cross-family verification re-audit of the Julia GlimpseABM statistical, validation, exhibit-building, and audit scripts at /Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia.
+
+STRICT BLINDNESS RULE: Do NOT read anything inside results/, manuscript/generated/, manuscript/figures/, .audit-runs/, or any .docx files. Inspect ONLY scripts/, arc/, and test/.
+
+DIMENSION: reproducibility-and-stats (Re-Audit)
+
+Verify specifically every prior Blocking & Should Fix item across these files:
+1. scripts/estimate_outcome_ates.py: exact pure-Python regularized incomplete beta Student-t fallback (no Gaussian z fallback), conditional mean_realized_multiple masking for n_investments <= 0, matched mean_none and mean_treated over paired runs, zero-SE handling.
+2. scripts/run_reviewer_robustness_suite.jl (baseline_permutation_placebo): within-market paired sign-flip randomization inference instead of unpaired pooled shuffle.
+3. scripts/analyze_strategic_anticipation_results.py: manifest condition-set equality, strict seed==base_seed+run_idx bijection, pivot on seed, np.isfinite checks on surv, nw, val_cap.
+4. scripts/analyze_arc_pure_ik_results.py: exact manifest vs raw cell set equality and expected cell count check.
+5. arc/job_flux_r3_postrun_analysis_20261212.sh: scientific parameter provenance locks (NICHE_CANONICAL, NICHE_SIGMA, NICHE_MODERATE_SIGMA, NICHE_OPS, DERIVED_GATE, HEAVY_TAIL_RETURNS, OPTION_B_TAIL) on expanded and adoption.
+6. scripts/build_etp_results_r3_arc.py: t_pvalue(0, 0, n) == 1.0, Table 4 Panel B safe t_pvalue, Appendix A1 Zero verdict for mean==0, adoption paired-effect CSVs in SOURCE_FILES, how="left" on topq merge, Table 2 matched mean_treated, non-empty min_rows on all 6 validation CSVs, excluding VERIFICATION_MANIFEST.md from write_source_manifest for idempotency.
+7. scripts/audit_r3_exhibits_and_docx.py: minimum source/output cardinality assertions, independent verification of all 6 validation CSVs (actual pass/total), full CI and all p-value column audits on Table 6 MD, Appendix A2 MD, docx Table 2, and docx Table 3.
+8. scripts/verify_r3_seed_replay.py: fail-closed git_commit match against all 5 ARC run_provenance.csv files and 5th suite adoption replay (ADOPT_BASELINE).
+9. test/test_fixed_survival_reporting.py: coverage of build_etp_results_r3_arc and estimate_outcome_ates.
+
+Output a structured Markdown report with:
+- Verdict: PASS (0 Blocking) or FAIL (N Blocking)
+- Verification of all 9 items (CLOSED / STILL OPEN) with file:line citations
+- Any new Blocking or Should Fix findings with exact file:line citations.

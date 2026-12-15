@@ -42,6 +42,9 @@ const N_AGENTS = parse(Int, get(ENV, "N_AGENTS", "1000"))
 const N_ROUNDS = parse(Int, get(ENV, "N_ROUNDS", "60"))
 const N_RUNS = parse(Int, get(ENV, "N_RUNS", "3"))
 const BASE_SEED = parse(Int, get(ENV, "BASE_SEED", "20260425"))
+const NICHE_SIGMA = parse(Float64, get(ENV, "NICHE_SIGMA", "1.5"))
+const NICHE_OPS = parse(Float64, get(ENV, "NICHE_OPS", "0.85"))
+const DERIVED_GATE = parse(Float64, get(ENV, "DERIVED_GATE", "0.55"))
 const SWEEP_SEED_MODE = get(ENV, "SWEEP_SEED_MODE", "paired")
 const SWEEP_MULTIPLIERS = parse_float_list(get(ENV, "SWEEP_MULTIPLIERS", "0.75,1.25"))
 # Provides AI_TIERS, balanced_tier_assignments, apply_balanced_fixed_tiers!
@@ -57,6 +60,7 @@ const ALL_FAMILIES = [
     "perception_practical_indeterminism",
     "perception_agentic_novelty",
     "perception_competitive_recursion",
+    "perception_total_uncertainty",
 ]
 
 const SWEEP_FAMILIES = let raw = get(ENV, "SWEEP_FAMILIES", "")
@@ -82,12 +86,16 @@ function is_driver_weight_field(name::Symbol)
         token -> occursin(token, text),
         ("weight", "reduction", "increase", "drag", "discount", "multiplier", "bump"),
     )
+    # Only exclude actual threshold/reference/baseline/prior-blend parameters,
+    # NOT driver weights whose name mentions a threshold signal (e.g.
+    # discovery_threshold_weight).
     is_baseline_token =
         text == "base_level" ||
         endswith(text, "_base") ||
         endswith(text, "_min") ||
         endswith(text, "_max") ||
-        occursin("threshold", text) ||
+        endswith(text, "_threshold") ||
+        endswith(text, "_prior_weight") ||
         occursin("reference", text) ||
         occursin("baseline", text) ||
         occursin("decay", text)
@@ -127,7 +135,12 @@ function scale_perception_family(
     multiplier::Float64,
     family::String,
 )
+    # Disjoint prefix sets so "opportunity_" in evidence_reading does NOT leak
+    # into actor_ignorance ("opportunity_signal_gap_") or practical_indeterminism
+    # ("opportunity_overlap_", "opportunity_competition_").
+    excluded = ()
     prefixes = if family == "perception_evidence_reading"
+        excluded = ("opportunity_signal_gap_", "opportunity_overlap_", "opportunity_competition_")
         (
             "opportunity_",
             "observable_",
@@ -155,13 +168,17 @@ function scale_perception_family(
         ("novelty_",)
     elseif family == "perception_competitive_recursion"
         ("recursion_", "strategic_opacity_")
+    elseif family == "perception_total_uncertainty"
+        ("total_uncertainty_",)
     else
         error("Unknown perception family: $family")
     end
 
     return scale_struct_fields(weights, multiplier; predicate=name -> begin
         text = String(name)
-        return starts_with_any(text, prefixes) && is_driver_weight_field(name)
+        return starts_with_any(text, prefixes) &&
+               !starts_with_any(text, excluded) &&
+               is_driver_weight_field(name)
     end)
 end
 
@@ -189,6 +206,7 @@ function apply_family_multiplier!(config::EmergentConfig, family::String, multip
             producer;
             recursion=scale_struct_fields(producer.competitive_recursion, multiplier),
         )
+        config.UNCERTAINTY_AI_HERDING_WEIGHT *= multiplier
     elseif startswith(family, "perception_")
         config.UNCERTAINTY_PERCEPTION_WEIGHTS = scale_perception_family(
             config.UNCERTAINTY_PERCEPTION_WEIGHTS,
@@ -209,6 +227,10 @@ function build_mixed_sim(seed::Int, family::String, multiplier::Float64)
         AGENT_AI_MODE="fixed",
         enable_round_logging=false,
     )
+    # Apply canonical niche/ops/derived-gate parameters matching run_reviewer_robustness_suite.jl
+    config.NICHE_SIZE_LOG_SIGMA = NICHE_SIGMA
+    config.OPS_COST_INTENSITY = NICHE_OPS
+    config.DERIVED_KNOWLEDGE_QUALITY_GATE = DERIVED_GATE
     apply_family_multiplier!(config, family, multiplier)
 
     initial_dist = Dict(tier => 0.25 for tier in AI_TIERS)

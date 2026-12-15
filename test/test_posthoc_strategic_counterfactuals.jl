@@ -310,3 +310,25 @@ end
     @test_throws ErrorException initialize!(
         EmergentConfig(POSTHOC_WEAK_AGENT_TARGETING_MIN_EXPOSURE=-0.1))
 end
+
+@testset "Codex Audit Regression P4: post hoc targeting matches simultaneous POSTHOC_BASELINE" begin
+    all_conds = PSRH.all_conditions()
+    by_name = Dict(c.name => c for c in all_conds)
+    manifest = PSRH.condition_manifest_rows(all_conds)
+    for cname in ("POSTHOC_BASELINE", "WEAK_TARGETING_LOW", "WEAK_TARGETING_HIGH",
+                  "STRONG_TARGETING_PLACEBO", "WEAK_AGENT_TARGETING_ENDOGENOUS")
+        cfg = PSRH.build_config(by_name[cname], 7401)
+        @test !cfg.SEQUENTIAL_DECISIONS_ENABLED
+        if cname != "POSTHOC_BASELINE"
+            @test only(manifest[manifest.condition .== cname, :reference_condition]) == "POSTHOC_BASELINE"
+        end
+    end
+    for cname in ("SEQUENTIAL_SIGNAL_BASELINE", "MANIPULATION_AMPLIFY",
+                  "MANIPULATION_DECOY", "WEAK_TARGETING_PLUS_DECOY")
+        cfg = PSRH.build_config(by_name[cname], 7401)
+        @test cfg.SEQUENTIAL_DECISIONS_ENABLED
+        if cname != "SEQUENTIAL_SIGNAL_BASELINE"
+            @test only(manifest[manifest.condition .== cname, :reference_condition]) == "SEQUENTIAL_SIGNAL_BASELINE"
+        end
+    end
+end

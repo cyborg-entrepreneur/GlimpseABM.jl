@@ -1,0 +1,18 @@
+You are performing a final blind, read-only cross-family certification check of the statistical, validation, exhibit, replay, and audit scripts at /Users/davidtownsend/projects/glimpse-abm/glimpse_abm/julia.
+
+STRICT BLINDNESS RULE: Do NOT read anything inside results/, manuscript/generated/, manuscript/figures/, .audit-runs/, or any .docx files. Inspect ONLY scripts/, arc/, and test/.
+
+DIMENSION: reproducibility-and-stats (Final Certification Check)
+
+Verify specifically that both previously open Blocking items (B1, B2) and all 4 Should Fix items (S1–S4) are CLOSED and no new Blocking defects exist:
+1. B1: scripts/build_etp_results_r3_arc.py t_pvalue validates finiteness and domain (sd >= 0, integral n >= 2) before zero-SE handling so missing/negative SD stays NaN; add_holm_to_survival_battery fails closed on non-finite p_t.
+2. B2: scripts/verify_r3_seed_replay.py checks local working-tree code cleanliness, routes --allow-commit-mismatch to seed_replay_verification_diagnostic.csv, and stamps runtime_commit/git_code_dirty/diagnostic_mode onto every row; BOTH scripts/build_etp_results_r3_arc.py and scripts/audit_r3_exhibits_and_docx.py require >= 88 rows, all 5 suites (including adoption), canonical runtime_commit, git_code_dirty==false, and diagnostic_mode==false.
+3. S1: scripts/estimate_outcome_ates.py ols_fe_cluster handles zero-SE consistently with paired_ate.
+4. S2: scripts/analyze_strategic_anticipation_results.py enforces integral seed/run_idx and exact condition x seed x tier grid.
+5. S3: test/test_fixed_survival_reporting.py forces scipy unavailability to test estimate_outcome_ates._t_sf directly plus tests B1 and S1.
+6. S4: scripts/audit_r3_exhibits_and_docx.py enforces unique exact row sets on Table 6 MD, Appendix A2 MD, docx Table 2, and docx Table 3, and limits VERIFICATION_MANIFEST.md claims to verified evidence.
+
+Output concise Markdown:
+- Verdict: PASS (0 Blocking) or FAIL (N Blocking)
+- Table of B1, B2, S1–S4 status (CLOSED / STILL OPEN) with file:line citations
+- Any new Blocking findings (if any).

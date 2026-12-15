@@ -380,7 +380,8 @@ function strategy_score_multiplier(
     edge_context::Union{StrategyEdgeContext,Nothing},
     opp,
     info::Union{Information,Nothing},
-    perception::Perception,
+    perception::Perception;
+    conf_reference::Float64 = 0.5,
 )::Float64
     mode = config.STRATEGY_MODE
     mult = 1.0
@@ -398,10 +399,15 @@ function strategy_score_multiplier(
     if strategy_uses_s3(mode)
         _strategy_count!()
         conf = _observable_confidence(info)
-        if conf < 0.5
+        # Relative choice-set threshold (conf_reference defaults to 0.5 for
+        # small/unit-test fixtures, and uses the visible choice set's median
+        # confidence in production) so frontier AI (conf ~0.93) genuinely
+        # softens the penalty on its relatively lower-confidence targets.
+        ref = clamp(conf_reference, 0.5, 0.99)
+        if conf < ref
             strength = clamp(Float64(config.STRATEGY_COMPLEMENT_SHIFT), 0.0, 1.0)
             commonality = market_signal_commonality(perception)
-            conf_softened = conf + strength * commonality * (0.5 - conf)
+            conf_softened = conf + strength * commonality * (ref - conf)
             # Ratio of the confidence factor evaluate_opportunity_basic applies
             # (0.75 + 0.5·conf) at the softened vs raw confidence — cancels
             # part of the penalty without touching the reactive function.
@@ -459,7 +465,7 @@ function strategy_complement_action_shift(
     _strategy_count!()
     isempty(opportunities) && return 0.0
 
-    n_targets = 0
+    cached_infos = Information[]
     for opp in opportunities
         info = nothing
         if !isnothing(info_system)
@@ -467,9 +473,39 @@ function strategy_complement_action_shift(
                        (opp.id, String(ai_level), agent_id), nothing)
         end
         isnothing(info) && continue
-        # A complement target: the agent's own instrument reports low
-        # confidence OR high estimated uncertainty (both visible fields).
-        if _observable_confidence(info) < 0.5 || _observable_uncertainty(info) > 0.5
+        push!(cached_infos, info)
+    end
+    isempty(cached_infos) && return 0.0
+
+    # Relative choice-set calibration (Issue #5B): when the agent inspects at
+    # least 4 opportunities with spread in confidence or uncertainty, targets
+    # in the bottom quartile of confidence OR above-median estimated uncertainty
+    # within the agent's own visible set also qualify as complement targets.
+    # Preserves absolute (< 0.5 / > 0.5) behavior on tiny/uniform fixtures.
+    has_conf_spread = false
+    has_unc_spread = false
+    conf_q25 = 0.5
+    unc_q50 = 0.5
+    if length(cached_infos) >= 4
+        confs = [_observable_confidence(i) for i in cached_infos]
+        uncs = [_observable_uncertainty(i) for i in cached_infos]
+        has_conf_spread = (maximum(confs) - minimum(confs)) > 1e-6
+        has_unc_spread = (maximum(uncs) - minimum(uncs)) > 1e-6
+        if has_conf_spread
+            conf_q25 = Float64(quantile(confs, 0.25))
+        end
+        if has_unc_spread
+            unc_q50 = Float64(median(uncs))
+        end
+    end
+
+    n_targets = 0
+    for info in cached_infos
+        c = _observable_confidence(info)
+        u = _observable_uncertainty(info)
+        is_abs_target = (c < 0.5) || (u > 0.5)
+        is_rel_target = (has_conf_spread && (c <= conf_q25)) || (has_unc_spread && (u > unc_q50))
+        if is_abs_target || is_rel_target
             n_targets += 1
         end
     end

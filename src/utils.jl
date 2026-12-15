@@ -335,6 +335,21 @@ function counts_as_ai_use(config::EmergentConfig, ai_level::String)::Bool
     return ai_level != "none" && !getfield_default(config, :SHAM_AI_LABELS_USE_NONE, false)
 end
 
+"""
+Whether an AI tier carries an informational capability distinct from unaided
+human search (`info_quality > none.info_quality`). Used to gate AI-specific
+trust and reliability attribution so equalized-information placebo cells
+(`NO_INFORMATION_ADVANTAGE_FREE`) produce zero label-only drift while every
+real AI tier (`basic` 0.43, `advanced` 0.70, `premium` 0.97 > `none` ≤ 0.35)
+remains completely unaffected.
+"""
+function has_ai_info_advantage(config::EmergentConfig, ai_level::String)::Bool
+    counts_as_ai_use(config, ai_level) || return false
+    none_iq = haskey(config.AI_LEVELS, "none") ? Float64(config.AI_LEVELS["none"].info_quality) : 0.25
+    tier_iq = haskey(config.AI_LEVELS, ai_level) ? Float64(config.AI_LEVELS[ai_level].info_quality) : none_iq
+    return tier_iq > none_iq
+end
+
 # ============================================================================
 # OPPORTUNITY HELPERS
 # ============================================================================

@@ -1,0 +1,734 @@
+{
+  "canonical_commit": "82ac9826ec6ec2b69d9717e78d4e0bfae4b745bf",
+  "exhibit_data": {
+    "capacity_grid_cells_negative": 27,
+    "capacity_grid_range_pp": [
+      -18.12,
+      -14.048000000000002
+    ],
+    "fixed_negative_conditions_holm_significant": 79,
+    "fixed_survival_conditions_negative": 81,
+    "fixed_survival_conditions_total": 86,
+    "fixed_survival_conditions_unique": 84,
+    "strategic_negative_vc_cells": 32,
+    "strategic_positive_vc_cells": [
+      "REAL_NF_DIAG_C3_FRONTIER_ONLY"
+    ]
+  },
+  "figures": [
+    "fig1_baseline_paradox",
+    "fig2_channel_split",
+    "fig3_robustness_boundaries",
+    "fig4_adoption_equilibrium",
+    "fig5_strategic_anticipation_ladder",
+    "figA1_created_concentration",
+    "figA2_capacity_grid",
+    "figA3_performativity_strategic",
+    "figA4_strategic_mechanism_profiles"
+  ],
+  "generated_outputs": [
+    {
+      "bytes": 17707,
+      "path": "manuscript/figures/results_r3_remediated_20261213/fig1_baseline_paradox.pdf",
+      "sha256": "6e67bba43f31e7707c5cc03ced171c17ad8d669b047f4151f69fa8909a47b25d"
+    },
+    {
+      "bytes": 170848,
+      "path": "manuscript/figures/results_r3_remediated_20261213/fig1_baseline_paradox.png",
+      "sha256": "6ea21f483a46c10de2c91c5b1c3161608cc6912adecc7887d2d1cd882c332ebe"
+    },
+    {
+      "bytes": 2280,
+      "path": "manuscript/figures/results_r3_remediated_20261213/fig1_baseline_paradox.viz.json",
+      "sha256": "412f1ca417ff7734b22a70ca8fa2dfc6022457c8e6b8d14fb25b5b7dc191bb6b"
+    },
+    {
+      "bytes": 22336,
+      "path": "manuscript/figures/results_r3_remediated_20261213/fig2_channel_split.pdf",
+      "sha256": "a49c6ee5a619c6453db4ee249bf2a1fc75a6406a67a87ae17476f118cfd7ebbd"
+    },
+    {
+      "bytes": 245726,
+      "path": "manuscript/figures/results_r3_remediated_20261213/fig2_channel_split.png",
+      "sha256": "4444d1c9970b4a46654fdeb45200c19018ff7c66d6d86de484398e074507f9e8"
+    },
+    {
+      "bytes": 2164,
+      "path": "manuscript/figures/results_r3_remediated_20261213/fig2_channel_split.viz.json",
+      "sha256": "be7d45aea059eea43f7bcb46bf81dd2069b2467e83a3a59947ea09163700d8c8"
+    },
+    {
+      "bytes": 20435,
+      "path": "manuscript/figures/results_r3_remediated_20261213/fig3_robustness_boundaries.pdf",
+      "sha256": "085a3cc92c18b906e86c8bd714ce8a1578f6171e5a1dba67654032ad3a34a93b"
+    },
+    {
+      "bytes": 273780,
+      "path": "manuscript/figures/results_r3_remediated_20261213/fig3_robustness_boundaries.png",
+      "sha256": "40d99561603539da7e121a9db5b3e6d20c3ce4835d57ff30f78559ac9dec9cc6"
+    },
+    {
+      "bytes": 1894,
+      "path": "manuscript/figures/results_r3_remediated_20261213/fig3_robustness_boundaries.viz.json",
+      "sha256": "db10b9449aea6fc983cdf7fba79d66d9ecd4a6074d977cea4364a9bc1a3ab7d2"
+    },
+    {
+      "bytes": 17475,
+      "path": "manuscript/figures/results_r3_remediated_20261213/fig4_adoption_equilibrium.pdf",
+      "sha256": "2439686371ae6a0eb651152658f51daab9f640a4b6f4c85108b37b7981376820"
+    },
+    {
+      "bytes": 191286,
+      "path": "manuscript/figures/results_r3_remediated_20261213/fig4_adoption_equilibrium.png",
+      "sha256": "fa77b40ddcd748ba8f55e32cc994a0107fa9b2b02667eebb380ac1ebd075ebbd"
+    },
+    {
+      "bytes": 2213,
+      "path": "manuscript/figures/results_r3_remediated_20261213/fig4_adoption_equilibrium.viz.json",
+      "sha256": "bb055f648fe3f5bd0c3d6d0dad5553517ba61b1869704094515d21a2207db3a9"
+    },
+    {
+      "bytes": 21210,
+      "path": "manuscript/figures/results_r3_remediated_20261213/fig5_strategic_anticipation_ladder.pdf",
+      "sha256": "465aa6d538d0cde97210d8f43fddd7cc7f3567f5c730b560611a6cf50110dab3"
+    },
+    {
+      "bytes": 219777,
+      "path": "manuscript/figures/results_r3_remediated_20261213/fig5_strategic_anticipation_ladder.png",
+      "sha256": "b95a65302264aafbf23e8c68c245d84c88a0c028bc7565ec4de6f28bb049663a"
+    },
+    {
+      "bytes": 2047,
+      "path": "manuscript/figures/results_r3_remediated_20261213/fig5_strategic_anticipation_ladder.viz.json",
+      "sha256": "780b5df11b56a42b7b98ad118d576f8915d72f27cc774173ce5edd450059be21"
+    },
+    {
+      "bytes": 16420,
+      "path": "manuscript/figures/results_r3_remediated_20261213/figA1_created_concentration.pdf",
+      "sha256": "a461cdbab0084f1dfdf443e0eaab8e4104be4e5ca4c95a4306b14817967fb4d7"
+    },
+    {
+      "bytes": 125213,
+      "path": "manuscript/figures/results_r3_remediated_20261213/figA1_created_concentration.png",
+      "sha256": "94396e46adf354e47c81542a6e799d1e8de124c07bf59a69ef42080f217c65ab"
+    },
+    {
+      "bytes": 2152,
+      "path": "manuscript/figures/results_r3_remediated_20261213/figA1_created_concentration.viz.json",
+      "sha256": "7dc29949f5330110807624fc05b1f52d2567412a62c187427c8584449f11a91c"
+    },
+    {
+      "bytes": 20799,
+      "path": "manuscript/figures/results_r3_remediated_20261213/figA2_capacity_grid.pdf",
+      "sha256": "65f339dfda17c9260578a34aff7929dc9d018ced28229ef5e1a10a5020beca51"
+    },
+    {
+      "bytes": 114741,
+      "path": "manuscript/figures/results_r3_remediated_20261213/figA2_capacity_grid.png",
+      "sha256": "6098ca5339195373e63aaa07d3779da7d1e53a78d9b4f9a1ddd76c87b0c2069c"
+    },
+    {
+      "bytes": 1307,
+      "path": "manuscript/figures/results_r3_remediated_20261213/figA2_capacity_grid.viz.json",
+      "sha256": "50e8d04557cda709e5907d3b3af625bb455668c43117cb1d14f2150907295d24"
+    },
+    {
+      "bytes": 19901,
+      "path": "manuscript/figures/results_r3_remediated_20261213/figA3_performativity_strategic.pdf",
+      "sha256": "12f67af28e88b74fe84c21ecb725f5314d94a3ff7f9f51ca91944a86d33a42bf"
+    },
+    {
+      "bytes": 206264,
+      "path": "manuscript/figures/results_r3_remediated_20261213/figA3_performativity_strategic.png",
+      "sha256": "0f71394ebc404823ab6211bbe55875b578b7590f55ebc0b22fa3c09462dbf398"
+    },
+    {
+      "bytes": 1967,
+      "path": "manuscript/figures/results_r3_remediated_20261213/figA3_performativity_strategic.viz.json",
+      "sha256": "d2d771ae8300c798acbfa9d6fdbd28f4e3a62f6905c2c6b79530e0e916473547"
+    },
+    {
+      "bytes": 23092,
+      "path": "manuscript/figures/results_r3_remediated_20261213/figA4_strategic_mechanism_profiles.pdf",
+      "sha256": "b1fc8927154e1835c844a2c269a220682a6a2ce79a7769972b4bea032b3d308c"
+    },
+    {
+      "bytes": 231314,
+      "path": "manuscript/figures/results_r3_remediated_20261213/figA4_strategic_mechanism_profiles.png",
+      "sha256": "70d8ac13825371d1a8444a5b1dd3d606155d0998ac91c12958e93d56e72be014"
+    },
+    {
+      "bytes": 1507,
+      "path": "manuscript/figures/results_r3_remediated_20261213/figA4_strategic_mechanism_profiles.viz.json",
+      "sha256": "042732ec0fe5c3d485ff9da13aae1a94204cb4170050fa79fb8194ec21b63b6e"
+    },
+    {
+      "bytes": 21969,
+      "path": "manuscript/generated/results_r3_remediated_20261213/adoption_population_outcomes.csv",
+      "sha256": "9741b9845db5b03f6a37a67f31629fba9225640aec4de6621cdc71b7f9047a04"
+    },
+    {
+      "bytes": 40470,
+      "path": "manuscript/generated/results_r3_remediated_20261213/appendix_table_A1_full_robustness.csv",
+      "sha256": "d3f4eadf792ce945c6f78c2b77940f66087cc4a6139c34f6271cf91c790c02c5"
+    },
+    {
+      "bytes": 8823,
+      "path": "manuscript/generated/results_r3_remediated_20261213/appendix_table_A1_full_robustness.md",
+      "sha256": "cd06e9a665351452c8728adf1cffc4e364b6dd262c09cfae840db145dec9a52a"
+    },
+    {
+      "bytes": 13528,
+      "path": "manuscript/generated/results_r3_remediated_20261213/appendix_table_A2_capacity.csv",
+      "sha256": "ceec41ca6fe916176283e7ed33c00ed1a8d98ff656d36ced301462d61ec263d6"
+    },
+    {
+      "bytes": 3937,
+      "path": "manuscript/generated/results_r3_remediated_20261213/appendix_table_A2_capacity.md",
+      "sha256": "37bc540cd0f839b13538852079eca473498f3c935de9caf07ad633d81c0fcf30"
+    },
+    {
+      "bytes": 19535,
+      "path": "manuscript/generated/results_r3_remediated_20261213/appendix_table_A3_baseline_ates.csv",
+      "sha256": "40715841ff8c2ef2a9ab9a33ea917b736701166346a572ed56a60a893a763990"
+    },
+    {
+      "bytes": 5771,
+      "path": "manuscript/generated/results_r3_remediated_20261213/appendix_table_A3_baseline_ates.md",
+      "sha256": "fbe35aad8eaddb1a66f0f3cd9b06736450e0c6851a6f683f2beb63a3380b04ef"
+    },
+    {
+      "bytes": 613,
+      "path": "manuscript/generated/results_r3_remediated_20261213/appendix_table_A4_choice_sets.md",
+      "sha256": "bad65a69e2b8ba621a17020f9c7f0fa852c8d56203ef4c7efbd95e7c24d26056"
+    },
+    {
+      "bytes": 2340,
+      "path": "manuscript/generated/results_r3_remediated_20261213/baseline_ledger_metrics.csv",
+      "sha256": "dc1321d48e3c2cdc3ee8f6a64caf81172685c6e4fb8c51b3f7adbd93d1aff3b3"
+    },
+    {
+      "bytes": 27796,
+      "path": "manuscript/generated/results_r3_remediated_20261213/r3_numbers_registry.json",
+      "sha256": "670c86d90800cafcd33b8aa0f2dc6d5d5ed938364b43b33782822a73b33da700"
+    },
+    {
+      "bytes": 1285,
+      "path": "manuscript/generated/results_r3_remediated_20261213/table1_baseline_gradient.md",
+      "sha256": "ab12dac5581038e662e4dc81a1b39edaf9d44bb0a84ea61c4d738d6d88abae7a"
+    },
+    {
+      "bytes": 1221,
+      "path": "manuscript/generated/results_r3_remediated_20261213/table2_channel_effects.md",
+      "sha256": "7335eb03398f64e3d9285e60c02c9bbb4fb9b77120f1b73bae94f564cee3446f"
+    },
+    {
+      "bytes": 2749,
+      "path": "manuscript/generated/results_r3_remediated_20261213/table3_robustness_boundaries.md",
+      "sha256": "7834be3a21bba3e6e0b37541d24f8a39823cba53d54d3b7dc1590b6091b27022"
+    },
+    {
+      "bytes": 1904,
+      "path": "manuscript/generated/results_r3_remediated_20261213/table4_new_probes.md",
+      "sha256": "76fb5d671452ce5c41c7d9231a550956ab01a1f1af7d0ff268a35396fcfe9401"
+    },
+    {
+      "bytes": 1189,
+      "path": "manuscript/generated/results_r3_remediated_20261213/table5_adoption.md",
+      "sha256": "7362aece80d9d23e121078e35da0e9a1313869ea0c8f54d7f2aebafb827c6de1"
+    },
+    {
+      "bytes": 36657,
+      "path": "manuscript/generated/results_r3_remediated_20261213/table6_strategic_anticipation.csv",
+      "sha256": "b76cca1f189e42a20d71c11c523d70ff7a1082c59c987654f1f2609ad751eb3a"
+    },
+    {
+      "bytes": 5245,
+      "path": "manuscript/generated/results_r3_remediated_20261213/table6_strategic_anticipation.md",
+      "sha256": "521d7f7c62960c336ad8c1477d5cf12da5fc6475b3d36aa7345e1a02e05e6bb3"
+    }
+  ],
+  "medium": "dual-safe color with grayscale-redundant position, shape, and luminance encodings",
+  "package_tag": "results_r3_remediated_20261213",
+  "run_tag": "flux_r3_20261213_v2",
+  "schema_version": 2,
+  "sources": [
+    {
+      "bytes": 1136,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/run_provenance.csv",
+      "sha256": "72470851854e647cf73d00c1c36073a5a388c7ca2c468bbd16ca371129962c85"
+    },
+    {
+      "bytes": 27485,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/reviewer_suite_manifest.csv",
+      "sha256": "c274e1ff8112c1c9460b62f38040c86dc064eb5076f0a1005a201afed6d1c607"
+    },
+    {
+      "bytes": 17696,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/reviewer_suite_effective_config.csv",
+      "sha256": "01855cbe7920469efe802a773883982dd1182b81148d1b7920ee98af68deab71"
+    },
+    {
+      "bytes": 42932929,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/reviewer_suite_per_run.csv",
+      "sha256": "70e58c82cf61247e5c3f1dc76156ad1d46a6a2bbb042f2a7d20c8796235a17e4"
+    },
+    {
+      "bytes": 344709,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/reviewer_suite_summary.csv",
+      "sha256": "f4fb55910ef6cb008cecf4a6f3de7a021c3c42cde1a2639e2d9de0412c06ed57"
+    },
+    {
+      "bytes": 107951,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/reviewer_suite_paired_treatment_effects.csv",
+      "sha256": "882d84f46b663abc9f84780e8ef2f164db01d68b25115af1ffeec55a5d11a462"
+    },
+    {
+      "bytes": 413200,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/reviewer_suite_paired_outcome_effects.csv",
+      "sha256": "e9a342e3db850519a66daeb8959a33fc2855cb8bfd7b5b09de5da5c8334cefc3"
+    },
+    {
+      "bytes": 18343,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/ates_BASELINE.csv",
+      "sha256": "ab25718a1f2bd627d02adc7061e4a0565853bf00c158cde058f46837dc9f1cfb"
+    },
+    {
+      "bytes": 182,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/baseline_permutation_summary.csv",
+      "sha256": "66cf9118b6fc6a70e9e148a2fe92733d8b2f92f8270c8e34d6949a3bfd356e2f"
+    },
+    {
+      "bytes": 1134,
+      "path": "glimpse_abm/julia/results/reviewer_adoption_flux_r3_flux_r3_20261213_v2/run_provenance.csv",
+      "sha256": "fae1d7dae4ce16b35a6cd3dc56be1e07ca75d4e71e3d917babb9a512d23b279e"
+    },
+    {
+      "bytes": 4974,
+      "path": "glimpse_abm/julia/results/reviewer_adoption_flux_r3_flux_r3_20261213_v2/reviewer_suite_manifest.csv",
+      "sha256": "c69effe736204b95c46b14aedea74b115d91eaa2882a866f37958aa8d3541c15"
+    },
+    {
+      "bytes": 7118873,
+      "path": "glimpse_abm/julia/results/reviewer_adoption_flux_r3_flux_r3_20261213_v2/reviewer_suite_per_run.csv",
+      "sha256": "fe559523e09de82b21aa81ebbc95b96b18a2713a350fd3f4f157203b2b8e0e66"
+    },
+    {
+      "bytes": 59816,
+      "path": "glimpse_abm/julia/results/reviewer_adoption_flux_r3_flux_r3_20261213_v2/reviewer_suite_summary.csv",
+      "sha256": "600d3228978c5f900ad44c7fba61b3dd5cf7c6018db57010db4c017697cb64d5"
+    },
+    {
+      "bytes": 19018,
+      "path": "glimpse_abm/julia/results/reviewer_adoption_flux_r3_flux_r3_20261213_v2/reviewer_suite_paired_treatment_effects.csv",
+      "sha256": "2ff51eac60909eec4d893a187e995e7aca16ec3a359cc644f1b3c16d792ae42e"
+    },
+    {
+      "bytes": 71326,
+      "path": "glimpse_abm/julia/results/reviewer_adoption_flux_r3_flux_r3_20261213_v2/reviewer_suite_paired_outcome_effects.csv",
+      "sha256": "2356a3c7438f34049c0c8d5677254f212401abec251cdd2ded84a4c35f0b4754"
+    },
+    {
+      "bytes": 853,
+      "path": "glimpse_abm/julia/results/capacity_identification_flux_r3_flux_r3_20261213_v2/run_provenance.csv",
+      "sha256": "41e1e4f15a5e9a002e9bbc6fbdfeaef042de93f8b57329bd84da3d3930d40219"
+    },
+    {
+      "bytes": 2789,
+      "path": "glimpse_abm/julia/results/capacity_identification_flux_r3_flux_r3_20261213_v2/capacity_identification_manifest.csv",
+      "sha256": "26f1802aee0c32baed0147d2ccd5a60b525546b61d34cc5eedc9dd1a717a3a30"
+    },
+    {
+      "bytes": 13857,
+      "path": "glimpse_abm/julia/results/capacity_identification_flux_r3_flux_r3_20261213_v2/capacity_identification_summary.csv",
+      "sha256": "83d884abc4d96444c8671c360f747d05e57b1c06d4db3aa1af1dd58b038362e1"
+    },
+    {
+      "bytes": 1018,
+      "path": "glimpse_abm/julia/results/posthoc_strategic_flux_r3_flux_r3_20261213_v2/run_provenance.csv",
+      "sha256": "8ef237f9410e35d183e28e9144c1bf416c677c4c13fe31072076efe9af47dc90"
+    },
+    {
+      "bytes": 2587,
+      "path": "glimpse_abm/julia/results/posthoc_strategic_flux_r3_flux_r3_20261213_v2/posthoc_condition_manifest.csv",
+      "sha256": "75090f883e6bbb56e3ecc90de717d211e93f67f8c3aefdcfab629a7d882307d7"
+    },
+    {
+      "bytes": 11887,
+      "path": "glimpse_abm/julia/results/posthoc_strategic_flux_r3_flux_r3_20261213_v2/posthoc_paired_effects.csv",
+      "sha256": "04e0ac516bb3d94a6d8a80f95ed1cf15b0b893273b71bfe5bed2cbc9cd0dbdd8"
+    },
+    {
+      "bytes": 581,
+      "path": "glimpse_abm/julia/results/strategic_anticipation_flux_r3_flux_r3_20261213_v2/run_provenance.csv",
+      "sha256": "49114b0aa9daad819a3e136f64ffd80803ea9988a4472d864edb6b629fbb40a0"
+    },
+    {
+      "bytes": 6652,
+      "path": "glimpse_abm/julia/results/strategic_anticipation_flux_r3_flux_r3_20261213_v2/strategic_anticipation_manifest.csv",
+      "sha256": "23fe63cf59848f5bf063143d9d098feef121f92d0c56642e63f80306e2474c6a"
+    },
+    {
+      "bytes": 2782575,
+      "path": "glimpse_abm/julia/results/strategic_anticipation_flux_r3_flux_r3_20261213_v2/strategic_anticipation_per_run.csv",
+      "sha256": "828be61c23f668aa0a57eb8fdafa06313084e94a7fb323ec75aee754eb574219"
+    },
+    {
+      "bytes": 21273,
+      "path": "glimpse_abm/julia/results/flux_r3_arc_analysis_flux_r3_20261213_v2/provenance_validation.csv",
+      "sha256": "d48b315efe2ef742e06d04b9eabc16b3f2028c46fef71bdfb066591abe5a0a09"
+    },
+    {
+      "bytes": 14588,
+      "path": "glimpse_abm/julia/results/flux_r3_arc_analysis_flux_r3_20261213_v2/seed_replay_verification.csv",
+      "sha256": "db064e95dbeafbcb16a949eaa24d41b3b36bc225d0bd3d3067dc16f3128ec97b"
+    },
+    {
+      "bytes": 6321,
+      "path": "glimpse_abm/julia/results/flux_r3_arc_analysis_flux_r3_20261213_v2/core/validation_checks.csv",
+      "sha256": "0c27ed8b0582af82d1012b053c12614a0660d1dec7d99de2b67f53d01dbcaabb"
+    },
+    {
+      "bytes": 1783,
+      "path": "glimpse_abm/julia/results/flux_r3_arc_analysis_flux_r3_20261213_v2/core/baseline_causal_chain.csv",
+      "sha256": "5d054ac5b715a88c3f0d4342d66eabe93b0deaa9377eda70c17f261f5dd9fcfd"
+    },
+    {
+      "bytes": 42967,
+      "path": "glimpse_abm/julia/results/flux_r3_arc_analysis_flux_r3_20261213_v2/core/frontier_effects_all.csv",
+      "sha256": "9dfc259be0ac51650794afa89f4ef3652c137960da7b719930f6a3378801251c"
+    },
+    {
+      "bytes": 33829,
+      "path": "glimpse_abm/julia/results/flux_r3_arc_analysis_flux_r3_20261213_v2/performativity/performative_paired_outcomes.csv",
+      "sha256": "d0964347bb6dc7337120e4ed1060ea608e00d25a4bcaf6ef3b2840a40249509a"
+    },
+    {
+      "bytes": 50995,
+      "path": "glimpse_abm/julia/results/flux_r3_arc_analysis_flux_r3_20261213_v2/performativity/performative_vs_baseline_paired_deltas.csv",
+      "sha256": "c7ddbf0fcb9ec44cde755fb075c49793b3a267dd5ae905c1848bdec1f95f2a45"
+    },
+    {
+      "bytes": 1037,
+      "path": "glimpse_abm/julia/results/flux_r3_arc_analysis_flux_r3_20261213_v2/performativity/performative_validation_checks.csv",
+      "sha256": "5afa6c7a70db1e997494c5bf8c4b6a142b5c9f22cd50633d36807269501041b0"
+    },
+    {
+      "bytes": 3422,
+      "path": "glimpse_abm/julia/results/flux_r3_arc_analysis_flux_r3_20261213_v2/strategic_posthoc/posthoc_frontier_paired_effects.csv",
+      "sha256": "8d1f91583ace0e2901e52e0fe8da5ed82faf440be05940f7fab42eb995ffd56c"
+    },
+    {
+      "bytes": 662,
+      "path": "glimpse_abm/julia/results/flux_r3_arc_analysis_flux_r3_20261213_v2/strategic_posthoc/posthoc_strategic_validation_checks.csv",
+      "sha256": "135ad7b4580e8b73347ad231ecc934f35d89b07c0039b3daa27872cd97529f74"
+    },
+    {
+      "bytes": 37696,
+      "path": "glimpse_abm/julia/results/flux_r3_arc_analysis_flux_r3_20261213_v2/strategic_anticipation/strategic_anticipation_summary.csv",
+      "sha256": "4c9aced63d57095f78e4872bb122df125d042bbed514e84d2f3d3efc5239b2cf"
+    },
+    {
+      "bytes": 40890,
+      "path": "glimpse_abm/julia/results/flux_r3_arc_analysis_flux_r3_20261213_v2/strategic_anticipation/strategic_anticipation_tier_levels.csv",
+      "sha256": "911435cf4acf6ee3d33d7a77774da0ec0c056433fecb68f3e1c6a7578fb996a5"
+    },
+    {
+      "bytes": 908,
+      "path": "glimpse_abm/julia/results/flux_r3_arc_analysis_flux_r3_20261213_v2/strategic_anticipation/strategic_anticipation_validation.csv",
+      "sha256": "c9eb7d079dd815967a9835c7b438d97b942e51b215323c45ac78562b3e2e0941"
+    },
+    {
+      "bytes": 4126,
+      "path": "glimpse_abm/julia/results/flux_r3_arc_analysis_flux_r3_20261213_v2/choice_set_probe/choice_set_overlap_summary_p11.csv",
+      "sha256": "a23fedc77ac112a6e426c5eef7cbe26127c40c32c035b2950cff492609dea9bf"
+    },
+    {
+      "bytes": 912654,
+      "path": "glimpse_abm/julia/results/flux_r3_arc_analysis_flux_r3_20261213_v2/choice_set_probe/choice_set_composition_p11.csv",
+      "sha256": "eee596675c3ff5345534888fb791fdf478f9e4491b44352a953770a1dfdbaa57"
+    },
+    {
+      "bytes": 3560510,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run001_ledger.csv",
+      "sha256": "d15338b8941359d7611137b5f7026c20c486ade5252ee381446c737da7dfe270"
+    },
+    {
+      "bytes": 3089957,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run002_ledger.csv",
+      "sha256": "be46e0c55b7a38bf45394cdc9547ebf4061480bab45a00df9a59a56214c3f971"
+    },
+    {
+      "bytes": 3503098,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run003_ledger.csv",
+      "sha256": "4ccb9faa63f3096713010d9917530f735eba8ab3b101c34e6f435b8c7bfc8d6d"
+    },
+    {
+      "bytes": 3459161,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run004_ledger.csv",
+      "sha256": "ccb16e6a5f79d19dd516815bcebbc3a14c0cbafb5e165ef0e0d258066ac83424"
+    },
+    {
+      "bytes": 3125635,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run005_ledger.csv",
+      "sha256": "32319dd1d663a6a2b815d30feb2f0591e8b3b75e5ee9a67c5c08e6c8fbffc138"
+    },
+    {
+      "bytes": 3344599,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run006_ledger.csv",
+      "sha256": "887345004e4416a4fce8f4afebe5d2a30de1ca85b02e11ef092f1a015e9cef75"
+    },
+    {
+      "bytes": 3925706,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run007_ledger.csv",
+      "sha256": "03e8fb7d6480625bf91020a1eec4dd02f7af05080c83df2b4aeaeb5ec9b8a4be"
+    },
+    {
+      "bytes": 3668261,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run008_ledger.csv",
+      "sha256": "788bb164f20fb2c03cb6d66b4b8645e529ab3884214a30937ea9350233a7599a"
+    },
+    {
+      "bytes": 3106703,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run009_ledger.csv",
+      "sha256": "8f949e8af83bd1ddb40608afbad4bafe848b8caa9b2dc40e10fa28428273208e"
+    },
+    {
+      "bytes": 3600702,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run010_ledger.csv",
+      "sha256": "7379af5bfe96fd3b14741ef600d424fd201eb277a8f900e675e54e73ec7b8d39"
+    },
+    {
+      "bytes": 2953315,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run011_ledger.csv",
+      "sha256": "8f6f084b63f62a560bd93af22ee08364a2f70b065294e9e4489873e253a67b47"
+    },
+    {
+      "bytes": 3575847,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run012_ledger.csv",
+      "sha256": "fdb936710234287787bacf6c557b1b731b1919b8e1a7120ce0a0767e726db293"
+    },
+    {
+      "bytes": 3115957,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run013_ledger.csv",
+      "sha256": "0b9a763763808ca15aadbe60df67e89a4e4abef224cfd571776c5d4a6f4f5836"
+    },
+    {
+      "bytes": 3324985,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run014_ledger.csv",
+      "sha256": "c88c348a297e09f20081430d47e1403413eb29ca28ae4b2451dd55b8ea6b25f5"
+    },
+    {
+      "bytes": 3127920,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run015_ledger.csv",
+      "sha256": "08ffb6d43e23e2ca6b5c90eb44da013ed28ea1c0b7456827ac30d2e90bf8f378"
+    },
+    {
+      "bytes": 3383835,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run016_ledger.csv",
+      "sha256": "4dfd22c284e8722c8f726017622424cc69a02713d0032b26a8655f31a50f65bf"
+    },
+    {
+      "bytes": 3236681,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run017_ledger.csv",
+      "sha256": "560c07b44cecd06a4fb0ade76fb2ce1b4a7fac530bce731eea65fbca27fadad3"
+    },
+    {
+      "bytes": 3456942,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run018_ledger.csv",
+      "sha256": "f13785a679127b29ef060669e3027b47213301c342ab5e1439b1d802c1810a10"
+    },
+    {
+      "bytes": 3615739,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run019_ledger.csv",
+      "sha256": "aac36ae3c01c9980d004848b08bc33e92a2ac74c4d07adbcfa47d12b9d6c9b41"
+    },
+    {
+      "bytes": 4001732,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run020_ledger.csv",
+      "sha256": "78c55313c882f0bc7a330a4ad76e477776852e133e5ffd879e35e3a7aa90b37d"
+    },
+    {
+      "bytes": 3276827,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run021_ledger.csv",
+      "sha256": "aaa5c43bca90a2b7d0069166b1d37d404091b371ff69cee9649e375e9dfad6a4"
+    },
+    {
+      "bytes": 4128719,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run022_ledger.csv",
+      "sha256": "31bba5b7604ab5ed82f2946c72e211299e4f2c4901ed8a1160bcb3504b4adc6b"
+    },
+    {
+      "bytes": 3524471,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run023_ledger.csv",
+      "sha256": "befd52aa661c82c24cd78c6aa3559d3b281c80f058d32866b23ef348e018e6b1"
+    },
+    {
+      "bytes": 3684384,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run024_ledger.csv",
+      "sha256": "bc89595271baa4ce3149a86c25ceea4a9f23b51e7bc084fed657b464a37eec50"
+    },
+    {
+      "bytes": 4104099,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run025_ledger.csv",
+      "sha256": "f6966caa9b9aefd3f201060453bbdfb58ad0fb88c9b0c80aee59f18fb1bc50ef"
+    },
+    {
+      "bytes": 3586405,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run026_ledger.csv",
+      "sha256": "f0f0591a7f173d97e242dd0a57ad2814179f1ebd064a6c1b5a379b58b3a18a54"
+    },
+    {
+      "bytes": 3164015,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run027_ledger.csv",
+      "sha256": "82e59a398c0aec033e9131772b40df79b678aeeeef3b748d38d9488d66ceee9e"
+    },
+    {
+      "bytes": 3340258,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run028_ledger.csv",
+      "sha256": "2b7ac80f37c99e274424249111fdb94e5507f6aab732108064df8f1d329b20a7"
+    },
+    {
+      "bytes": 3412492,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run029_ledger.csv",
+      "sha256": "9b1e7d4dace486b899858fa277c7dbc0f54432c9e28de17120f8d68561946236"
+    },
+    {
+      "bytes": 3194506,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run030_ledger.csv",
+      "sha256": "dd45af06be4ca300ab197ba051473d5b7ffdd4cde3830d9c782d3a1d59e87eab"
+    },
+    {
+      "bytes": 3219807,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run031_ledger.csv",
+      "sha256": "a9bc1181a7d4014cbd3415480e6d9568d643b2745c41d20f3f82e6715411c081"
+    },
+    {
+      "bytes": 3360332,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run032_ledger.csv",
+      "sha256": "1c278d393365aa30064adf6f454e7c5ef4fccef67ca9bebe62d7ddcba96b22b5"
+    },
+    {
+      "bytes": 3236056,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run033_ledger.csv",
+      "sha256": "327e41d6d2282dccbf27277ed207163bf32580dc4d29b228a7979d32457ba70f"
+    },
+    {
+      "bytes": 3488760,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run034_ledger.csv",
+      "sha256": "5c634ff5db93f8407192e8bdbd6b1f8ffffb225ed8c85c9835382d5f1c73736f"
+    },
+    {
+      "bytes": 3126183,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run035_ledger.csv",
+      "sha256": "ab6f68d40648ddd7c1a4f3d0dca50b7aa55164a1e31dc908e1934326e4ed3ed8"
+    },
+    {
+      "bytes": 3172578,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run036_ledger.csv",
+      "sha256": "679797cbd8fc7a03950f4357ef01691502182eda90a8680348db43b629722af2"
+    },
+    {
+      "bytes": 3168279,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run037_ledger.csv",
+      "sha256": "31d85d733c48014b8610fb0ec91164b719381ba85b26916aa1fea5daa82b55e6"
+    },
+    {
+      "bytes": 3656031,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run038_ledger.csv",
+      "sha256": "3e5d7fb09f45f734720ce66971d8e71a9b50d6795204110bc574e132ffddf6d9"
+    },
+    {
+      "bytes": 3120290,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run039_ledger.csv",
+      "sha256": "5e082d47a7b902700df893d05120616c00aba92f4eedde2398c0a29265beb47e"
+    },
+    {
+      "bytes": 3443277,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run040_ledger.csv",
+      "sha256": "f96fd25a51f3b5a494c61932fc9adf7176d159195f4b58f06b7b703c8dd1991a"
+    },
+    {
+      "bytes": 3692734,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run041_ledger.csv",
+      "sha256": "25ae0b9b77f0a476afe0c08a4a14c761aae12a603a975979dde550f0b5d320f2"
+    },
+    {
+      "bytes": 3373063,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run042_ledger.csv",
+      "sha256": "f71d2b3f6527d8e8ba671ab863e9988b8a1f57e38c519266c735290c4f96c02f"
+    },
+    {
+      "bytes": 3022603,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run043_ledger.csv",
+      "sha256": "3f96a95f76fe7c5dd4bf5420f84d3437ee33e1757c36d463b3b48412b47c9029"
+    },
+    {
+      "bytes": 3053823,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run044_ledger.csv",
+      "sha256": "f06d19c14c41ed7ec1316b898328086ed7effb463babcfa498b904a83b5da1c5"
+    },
+    {
+      "bytes": 3362100,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run045_ledger.csv",
+      "sha256": "1b5478381ea6ff2ed0dc5aa20d55a507c8a9be763a1aa8b75a03e260ba24b7b8"
+    },
+    {
+      "bytes": 3759384,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run046_ledger.csv",
+      "sha256": "dbde86d1b5d3c1d53e11428602996f87ec87553450e23ae6aeab571f0ef46e33"
+    },
+    {
+      "bytes": 3195967,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run047_ledger.csv",
+      "sha256": "92307cb562df7d937a650f47a896faad19d190fdccaa139725abe9da757dd62c"
+    },
+    {
+      "bytes": 3676062,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run048_ledger.csv",
+      "sha256": "c60ace601a56e1650ba2ba12756de19b0b96ffac87b2312989fb5f133736e70b"
+    },
+    {
+      "bytes": 2987775,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run049_ledger.csv",
+      "sha256": "86dfabfb616fe982eaa238e14e95162d808c0d93803581d16910bf941554318a"
+    },
+    {
+      "bytes": 4014281,
+      "path": "glimpse_abm/julia/results/reviewer_robustness_flux_r3_flux_r3_20261213_v2/venture_panel/BASELINE_run050_ledger.csv",
+      "sha256": "1c405c1a084b73852c5cf8757785cdf2df5e2945c67e35c290e3eb006a85748d"
+    }
+  ],
+  "tables": [
+    "table1_baseline_gradient",
+    "table2_channel_effects",
+    "table3_robustness_boundaries",
+    "table4_new_probes",
+    "table5_adoption",
+    "table6_strategic_anticipation",
+    "appendix_table_A1_full_robustness",
+    "appendix_table_A2_capacity",
+    "appendix_table_A3_baseline_ates",
+    "appendix_table_A4_choice_sets"
+  ],
+  "validation": {
+    "adoption_conditions": 14,
+    "baseline_frontier_survival_effect_pp": -15.256000000000002,
+    "canonical_commit": "82ac9826ec6ec2b69d9717e78d4e0bfae4b745bf",
+    "capacity_cells": 33,
+    "cross_suite_baseline_exact_match": true,
+    "expanded_conditions": 87,
+    "expanded_emergent_conditions": 1,
+    "expanded_fixed_conditions": 86,
+    "ledger_files": 50,
+    "paired_markets_per_cell": 50,
+    "posthoc_conditions": 9,
+    "run_tag": "flux_r3_20261213_v2",
+    "seed_replay_checks_passed": 88,
+    "seed_replay_checks_total": 88,
+    "seed_replay_max_surv_diff": 0.0,
+    "strategic_anticipation_conditions": 33,
+    "total_simulated_markets": 8800
+  },
+  "venue": "Entrepreneurship Theory and Practice"
+}

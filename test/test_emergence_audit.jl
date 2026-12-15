@@ -72,11 +72,14 @@ end
 Reconstruct the standard-normal estimate-error draw eps from a get_information
 output. Requires HALLUCINATION_INTENSITY = 0 (no estimate overwrite) and the
 default NOVELTY_NOISE_INVERSION_FACTOR = 0 (generalization multiplier = 1):
-estimated_return = latent + eps * (1 - actual_accuracy) * 0.5 + bias * 0.3.
+    estimated_return = target_return * exp(eps * sigma - 0.5 * sigma^2 + bias * 0.3),
+where `target_return = expected_uncrowded_return(opp, config)` and
+`sigma = (1 - actual_accuracy) * 0.75`.
 """
-function ea_recover_eps(info, opp)::Float64
-    return (info.estimated_return - opp.latent_return_potential -
-            info.bias_applied * 0.3) / ((1.0 - info.actual_accuracy) * 0.5)
+function ea_recover_eps(info, opp, config::Union{EmergentConfig,Nothing}=opp.config)::Float64
+    target = GlimpseABM.expected_uncrowded_return(opp, config)
+    sigma = (1.0 - info.actual_accuracy) * 0.75
+    return (log(info.estimated_return / target) + 0.5 * sigma^2 - info.bias_applied * 0.3) / sigma
 end
 
 """
@@ -98,9 +101,10 @@ function ea_paired_errors(rho::Float64; n::Int = 2000, tier::String = "premium")
         GlimpseABM.clear_cache!(sys)  # round boundary: fresh common draw
         info1 = get_information(sys, opp, tier; agent_id = 1, rng = rng1)
         info2 = get_information(sys, opp, tier; agent_id = 2, rng = rng2)
-        push!(eps1, ea_recover_eps(info1, opp))
-        push!(eps2, ea_recover_eps(info2, opp))
-        push!(err1, abs(info1.estimated_return - opp.latent_return_potential))
+        push!(eps1, ea_recover_eps(info1, opp, config))
+        push!(eps2, ea_recover_eps(info2, opp, config))
+        target = GlimpseABM.expected_uncrowded_return(opp, config)
+        push!(err1, abs(info1.estimated_return - target))
     end
     return eps1, eps2, err1
 end
@@ -216,12 +220,12 @@ end
     info1 = get_information(sys, opp_a, "premium"; agent_id = 1, rng = MersenneTwister(1))
     info2 = get_information(sys, opp_a, "premium"; agent_id = 2, rng = MersenneTwister(2))
     @test length(sys.common_error_cache) == 1
-    @test isapprox(ea_recover_eps(info1, opp_a), ea_recover_eps(info2, opp_a); atol = 1e-8)
+    @test isapprox(ea_recover_eps(info1, opp_a, cfg), ea_recover_eps(info2, opp_a, cfg); atol = 1e-8)
 
     # A different TIER on the same opp gets its OWN common draw.
     info3 = get_information(sys, opp_a, "advanced"; agent_id = 3, rng = MersenneTwister(3))
     @test length(sys.common_error_cache) == 2
-    @test !isapprox(ea_recover_eps(info3, opp_a), ea_recover_eps(info1, opp_a); atol = 1e-8)
+    @test !isapprox(ea_recover_eps(info3, opp_a, cfg), ea_recover_eps(info1, opp_a, cfg); atol = 1e-8)
 
     # A different OPP gets its own draw; the "none" tier is exempt entirely.
     get_information(sys, opp_b, "premium"; agent_id = 1, rng = MersenneTwister(4))

@@ -451,6 +451,11 @@ innovation, and analysis-pipeline parameters.
     AI_TOKEN_CANDIDATE_MULTIPLIER::Float64 = 0.08
     AI_TOKEN_OUTPUT_COMPLEXITY_MULTIPLIER::Float64 = 0.15
     OPS_COST_INTENSITY::Float64 = 1.0       # Scale agent.operating_cost_estimate (0.0=free, 1.0=baseline, 2.0=double); refutation knob
+    # Competitive burn / CAC surcharge weight on monthly operating cost:
+    # multiplier = min(COMPETITION_OPCOST_MAX_MULT, 1.0 + avg_competition * COMPETITION_OPCOST_WEIGHT).
+    # 0.0 cleanly removes competitive burn pressure (leaving crowding strictly in I/K payoff dilution).
+    COMPETITION_OPCOST_WEIGHT::Float64 = 0.2
+    COMPETITION_OPCOST_MAX_MULT::Float64 = 1.5
 
     # ========================================================================
     # NETWORK CONFIGURATION
@@ -769,8 +774,15 @@ innovation, and analysis-pipeline parameters.
     # When true, both an investor's REALIZED return and the AI/agent's perceived
     # ESTIMATE track the opportunity's full latent heavy-tail value (bounded only
     # by RETURN_CLAMP_MAX). The convex crowding penalty still dilutes crowded
-    # opportunities. Off preserves the default return engine.
+    # opportunities. Off preserves the smooth diminishing-returns ceiling below.
     HEAVY_TAIL_RETURNS::Bool = false
+    # Smooth diminishing-returns scale above scarcity_ceiling = 4.5 + 1.4*scarcity
+    # in models.jl realized_return (when HEAVY_TAIL_RETURNS=false):
+    #   b > c -> c + s * log1p((b - c) / s)
+    # Strictly increasing (eliminating the flat phantom-value cliff above ~5.1)
+    # while keeping uncrowded venture failure rates realistic. Set to 0.0 to
+    # recover the legacy hard ceiling for sensitivity analysis.
+    SCARCITY_DIMINISHING_SCALE::Float64 = 3.0
     # Idiosyncratic execution/market noise on realized returns (models.jl):
     # scaled_return *= exp(σ·z − σ²/2), applied PER INVESTMENT REALIZATION on
     # top of the opportunity-level Pareto draw. The Pareto draw is common
@@ -828,11 +840,14 @@ innovation, and analysis-pipeline parameters.
     )
 
     AI_DOMAIN_CAPABILITIES::Dict{String,Dict{String,AIDomainCapability}} = Dict(
+        # Unaided founders have noisy human perceptual judgment (low accuracy
+        # drives proportional perceptual noise in information.jl) rather than
+        # AI hallucinations (hallucination_rate = 0.0).
         "none" => Dict(
-            "market_analysis" => AIDomainCapability(0.38, 0.28, 0.06),
-            "technical_assessment" => AIDomainCapability(0.40, 0.26, -0.04),
-            "uncertainty_evaluation" => AIDomainCapability(0.35, 0.30, -0.05),
-            "innovation_potential" => AIDomainCapability(0.33, 0.29, 0.07),
+            "market_analysis" => AIDomainCapability(0.38, 0.0, 0.06),
+            "technical_assessment" => AIDomainCapability(0.40, 0.0, -0.04),
+            "uncertainty_evaluation" => AIDomainCapability(0.35, 0.0, -0.05),
+            "innovation_potential" => AIDomainCapability(0.33, 0.0, 0.07),
         ),
         "basic" => Dict(
             "market_analysis" => AIDomainCapability(0.52, 0.20, 0.04),
@@ -860,6 +875,10 @@ innovation, and analysis-pipeline parameters.
     INITIAL_RESPONSE_VARIANCE::Float64 = 0.3
     LEARNING_RATE::Float64 = 0.05  # Learning rate for uncertainty response adaptation
     MIN_FUNDING_FRACTION::Float64 = 0.25
+    # Symmetric forecast-miss learning: when true, severe observable forecast
+    # misses update sector knowledge and learning state symmetrically across
+    # all tiers (including "none"). Set false for the NO_FORECAST_MISS_LEARNING ablation.
+    ENABLE_FORECAST_MISS_LEARNING::Bool = true
 
     # ========================================================================
     # UNCERTAINTY AND MARKET DYNAMICS
@@ -1062,6 +1081,26 @@ innovation, and analysis-pipeline parameters.
     # Information cascades from observing early investors
     # ========================================================================
     SEQUENTIAL_DECISIONS_ENABLED::Bool = true
+    SOCIAL_PROOF_WEIGHT::Float64 = 0.25               # 0.25 = submitted baseline; 0.0 = no-follow base
+    # Tool-symmetry strategic anticipation layer (Editor R2 specification). Off by default.
+    TOOL_SYMMETRY_ENABLED::Bool = false
+    TOOL_SYMMETRY_DEPTH::Int = 1                      # 1..3; 0 = random depth in {1,2,3} per founder
+    TOOL_SYMMETRY_TIERS::Vector{String} = ["premium"]
+    TOOL_SYMMETRY_CROSS_TIER::Bool = false
+    TOOL_SYMMETRY_PARTICIPATION::Bool = false         # Addendum 12: anticipated discount enters invest-vs-other choice
+    TOOL_SYMMETRY_OWN_TICKET::Bool = false            # Addendum 12: own expected ticket included in anticipated load
+    TOOL_SYMMETRY_CH::Bool = false                    # Addendum 13: Poisson cognitive-hierarchy depth and beliefs
+    TOOL_SYMMETRY_CH_TAU::Float64 = 1.5               # Camerer, Ho & Chong (2004) empirical anchor
+    TOOL_SYMMETRY_UPLIFT_SCALE::Float64 = 0.0         # Addendum 14: capability-scaled AI reasoning depth uplift s
+    TOOL_SYMMETRY_CH_FIXED_DEPTH::Int = 0             # Addendum 16: >0 = CH beliefs at fixed depth (no draw, no uplift)
+    TOOL_SYMMETRY_CALIBRATED::Bool = false            # Addendum 17: anticipated entrants scaled by empirical kappa(t,u)
+    TS_LAGGED_STATS::Dict{String,Float64} = Dict{String,Float64}()
+    TS_ROUND_START_LOAD::Dict{String,Float64} = Dict{String,Float64}()
+    TS_ROUND_START_SIGNAL::Dict{String,Float64} = Dict{String,Float64}()
+    TS_LAST_NHAT::Dict{Int,Dict{String,Float64}} = Dict{Int,Dict{String,Float64}}()
+    TS_FORECAST_LOG::Vector{NTuple{4,Float64}} = NTuple{4,Float64}[]
+    TS_LAST_NHAT_TIER::Dict{Int,Dict{String,Dict{String,Float64}}} = Dict{Int,Dict{String,Dict{String,Float64}}}()
+    TS_CALIB_SUMS::Dict{String,Float64} = Dict{String,Float64}()
     EARLY_DECISION_FRACTION::Float64 = 0.3            # Fraction deciding in first wave
     SIGNAL_VISIBILITY_WEIGHT::Float64 = 0.15          # How much early signals influence later agents
 
@@ -1504,21 +1543,25 @@ function get_scaled_opportunities(config::EmergentConfig, n_agents::Int)::Int
     min_ops = ceil(Int, Float64(config.MIN_OPPORTUNITIES))
     base_ops = ceil(Int, Float64(config.BASE_OPPORTUNITIES))
     per_capita = max(config.OPPORTUNITIES_PER_CAPITA, 0.0)
+    # Respect BASE_OPPORTUNITIES perturbations (e.g. OPPORTUNITY_RICH=10,
+    # OPPORTUNITY_SPARSE=3) relative to the canonical default BASE_OPPORTUNITIES=5
+    # even at large N where population scaling dominates.
+    base_ratio = max(Float64(config.BASE_OPPORTUNITIES), 1.0) / 5.0
 
     if config.ENABLE_POPULATION_SCALING
         ref_n = config.SCALE_REFERENCE_N
         if n_agents < ref_n
             # Below reference: linear per-capita scaling preserves the
             # calibrated opportunity density for smaller populations.
-            scaled = ceil(Int, n_agents * per_capita)
+            scaled = ceil(Int, n_agents * per_capita * base_ratio)
         else
             # At/above reference: reference-level linear + log surplus
             ref_opps = ref_n * per_capita
             log_scale = 1.0 + max(0.0, log(n_agents / ref_n))
-            scaled = ceil(Int, ref_opps * log_scale)
+            scaled = ceil(Int, ref_opps * log_scale * base_ratio)
         end
     else
-        scaled = ceil(Int, n_agents * per_capita)
+        scaled = ceil(Int, n_agents * per_capita * base_ratio)
     end
 
     return max(min_ops, base_ops, scaled)
@@ -1689,6 +1732,9 @@ function _coerce_override_value(::Type{T}, value) where T
         return T(value)
     elseif value isa Dict
         names = fieldnames(T)
+        unknown = setdiff(collect(keys(value)), String.(names))
+        isempty(unknown) || error(
+            "Unknown field(s) $(join(sort(string.(unknown)), ", ")) while reconstructing $T")
         types = fieldtypes(T)
         args = Any[]
         for (i, name) in enumerate(names)

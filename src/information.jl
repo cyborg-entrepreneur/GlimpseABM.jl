@@ -318,17 +318,17 @@ function get_information(
     lognormal_factor = clamp(exp(lognormal_mu + lognormal_sigma * randn(rng)), 0.2, 3.0)
     hallucination_rate = stochastic_rate * lognormal_factor
 
-    # Step 4: Apply intensity scaling (robustness parameter)
-    hallucination_intensity = sys.config.HALLUCINATION_INTENSITY
+    # Step 4: Apply intensity scaling (robustness parameter) — AI tiers only so
+    # NO_AI_ERRORS / NO_AI_BIAS hold the unaided human control arm fixed.
+    is_ai_tier = ai_level != "none"
+    hallucination_intensity = is_ai_tier ? sys.config.HALLUCINATION_INTENSITY : 1.0
     hallucination_rate = clamp(hallucination_rate * hallucination_intensity, 0.0, 1.0)
 
-    # AI_BIAS_INTENSITY scales the systematic-bias channel the way
-    # HALLUCINATION_INTENSITY scales hallucinations in Step 4 above:
-    # 0.0 = bias-free, 1.0 = baseline.
-    # Multiplication by exactly 1.0 is an identity in IEEE arithmetic, so the
-    # default path stays bit-identical.
-    bias = Float64(domain_cap.bias) *
-           max(0.0, Float64(getfield_default(sys.config, :AI_BIAS_INTENSITY, 1.0)))
+    # AI_BIAS_INTENSITY scales the systematic-bias channel for AI tiers only:
+    # 0.0 = bias-free AI, 1.0 = baseline.
+    bias_intensity = is_ai_tier ?
+        max(0.0, Float64(getfield_default(sys.config, :AI_BIAS_INTENSITY, 1.0))) : 1.0
+    bias = Float64(domain_cap.bias) * bias_intensity
     generalization_noise_multiplier = 1.0 + 0.35 * generalization_pressure
 
     # Estimate return with noise (quality-scaled).
@@ -362,11 +362,20 @@ function get_information(
         sqrt(rho) * common_estimate_error!(sys, opp.id, ai_level) +
             sqrt(1.0 - rho) * randn(rng)
     end
-    return_noise = return_eps * (1 - actual_accuracy) * 0.5 * generalization_noise_multiplier
-    estimated_return = opp.latent_return_potential + return_noise + bias * 0.3
-    estimated_return = clamp(estimated_return,
-        sys.config.OPPORTUNITY_RETURN_RANGE[1],
-        sys.config.OPPORTUNITY_RETURN_RANGE[2])
+    # Forecast the closed-form pre-crowding expected realized return multiple
+    # (Issue #1 Option 2 + Issue #2a + Issue #3 Option 1):
+    # - Uses the exact same realized-return-multiple scale as `realized_return`
+    #   (1.0 = break-even), eliminating phantom-value & unit-mismatch distortions.
+    # - Applies scale-proportional mean-preserving lognormal perceptual noise
+    #   governed by (1 - actual_accuracy), giving unaided founders realistic
+    #   idiosyncratic judgment heterogeneity without AI hallucinations and
+    #   producing a genuine none < basic < advanced < premium accuracy gradient.
+    target_return = expected_uncrowded_return(opp, sys.config)
+    sigma_ret = max(0.0, (1.0 - actual_accuracy) * 0.75 * generalization_noise_multiplier)
+    estimated_return = target_return * exp(return_eps * sigma_ret - 0.5 * sigma_ret^2 + bias * 0.3)
+    est_lower = max(0.15, Float64(sys.config.RETURN_LOWER_BOUND))
+    est_upper = Float64(sys.config.OPPORTUNITY_RETURN_RANGE[2])
+    estimated_return = clamp(estimated_return, est_lower, est_upper)
 
     # Estimate uncertainty with noise (quality-scaled)
     uncertainty_noise = randn(rng) * (1 - actual_accuracy) * 0.3 * generalization_noise_multiplier
@@ -375,12 +384,15 @@ function get_information(
         sys.config.OPPORTUNITY_UNCERTAINTY_RANGE[1],
         sys.config.OPPORTUNITY_UNCERTAINTY_RANGE[2])
 
-    # Check for hallucination
+    # Check for hallucination (AI tiers only; "none" has base hallucination_rate = 0.0).
+    # Draw ungrounded return estimates from a market-calibrated lognormal distribution
+    # on the realized-return scale (median ~1.35x) rather than Uniform(1.1, 25.0),
+    # which previously hijacked argmax rankings across all tiers.
     contains_hallucination = rand(rng) < hallucination_rate
     if contains_hallucination
         if rand(rng) < 0.5
-            estimated_return = rand(rng) * (sys.config.OPPORTUNITY_RETURN_RANGE[2] -
-                sys.config.OPPORTUNITY_RETURN_RANGE[1]) + sys.config.OPPORTUNITY_RETURN_RANGE[1]
+            hall_upper = min(max(6.0, target_return * 2.5), est_upper)
+            estimated_return = clamp(exp(log(1.35) + 0.65 * randn(rng)), est_lower, hall_upper)
         else
             estimated_uncertainty = rand(rng) * (sys.config.OPPORTUNITY_UNCERTAINTY_RANGE[2] -
                 sys.config.OPPORTUNITY_UNCERTAINTY_RANGE[1]) + sys.config.OPPORTUNITY_UNCERTAINTY_RANGE[1]
@@ -392,8 +404,9 @@ function get_information(
     if generalization_pressure > 0.0
         true_confidence /= (1.0 + 0.15 * generalization_pressure)
     end
-    # Scale overconfidence by intensity parameter (for robustness testing)
-    overconfidence_intensity = sys.config.OVERCONFIDENCE_INTENSITY
+    # Scale overconfidence by intensity parameter (AI tiers only so NO_AI_ERRORS
+    # holds the unaided human baseline fixed).
+    overconfidence_intensity = is_ai_tier ? sys.config.OVERCONFIDENCE_INTENSITY : 1.0
     base_overconfidence = info_quality < 0.5 ? (0.5 - info_quality) * 0.5 : 0.0
     overconfidence_factor = 1.0 + base_overconfidence * overconfidence_intensity
     stated_confidence = clamp(true_confidence * overconfidence_factor, 0.1, 0.95)
@@ -462,9 +475,10 @@ function get_human_information(
         get(agent_traits, "market_awareness", 0.5) * 0.5
     ) * 0.25
 
-    # Estimate with higher noise for humans
-    return_noise = randn(rng) * (1 - quality) * 0.7
-    estimated_return = opp.latent_return_potential + return_noise
+    # Estimate with proportional noise for humans on calibrated realized-return scale
+    target_return = expected_uncrowded_return(opp, sys.config)
+    sigma_ret = max(0.0, (1.0 - quality) * 0.75)
+    estimated_return = target_return * exp(randn(rng) * sigma_ret - 0.5 * sigma_ret^2)
 
     uncertainty_noise = randn(rng) * (1 - quality) * 0.5
     estimated_uncertainty = opp.latent_failure_potential + uncertainty_noise
@@ -583,7 +597,8 @@ but its writes come from observable inference, not the hidden
 function update_agent_learning!(profile::AILearningProfile, domain::String,
                                 investment_amount::Float64, capital_returned::Float64,
                                 predicted_return::Float64, suspected_ai_failure::Bool,
-                                ai_confidence::Float64, success::Bool)
+                                ai_confidence::Float64, success::Bool;
+                                record_accuracy::Bool = true)
     # Defensive defaults for new domains
     if !haskey(profile.usage_count, domain)
         profile.usage_count[domain] = 0
@@ -604,9 +619,11 @@ function update_agent_learning!(profile::AILearningProfile, domain::String,
     return_error = abs(actual_return - predicted_return) / max(1.0, abs(predicted_return))
     was_accurate = return_error < 0.3
 
-    push!(profile.accuracy_estimates[domain], clamp(1.0 - return_error, 0.0, 1.0))
-    while length(profile.accuracy_estimates[domain]) > 20
-        popfirst!(profile.accuracy_estimates[domain])
+    if record_accuracy
+        push!(profile.accuracy_estimates[domain], clamp(1.0 - return_error, 0.0, 1.0))
+        while length(profile.accuracy_estimates[domain]) > 20
+            popfirst!(profile.accuracy_estimates[domain])
+        end
     end
 
     if suspected_ai_failure
