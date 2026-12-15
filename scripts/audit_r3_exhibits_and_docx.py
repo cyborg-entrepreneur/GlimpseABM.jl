@@ -15,19 +15,20 @@ Independently verifies:
 """
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import math
+import os
 import re
 from pathlib import Path
 
 import pandas as pd
-from docx import Document
 
 HERE = Path(__file__).resolve()
 JULIA_DIR = HERE.parents[1]
 PROJECT = JULIA_DIR.parents[1]
-MANUSCRIPT = PROJECT / "manuscript"
+MANUSCRIPT = Path(os.environ.get("MANUSCRIPT_DIR", str(PROJECT / "manuscript")))
 RUN_TAG = "flux_r3_20261213_v2"
 PACKAGE_TAG = "results_r3_remediated_20261213"
 
@@ -38,6 +39,7 @@ ANALYSIS = RESULTS / f"flux_r3_arc_analysis_{RUN_TAG}"
 EXPANDED = RESULTS / f"reviewer_robustness_flux_r3_{RUN_TAG}"
 CAPACITY = RESULTS / f"capacity_identification_flux_r3_{RUN_TAG}"
 DOCX_PATH = MANUSCRIPT / "Flux - R3 Complete 50-Seed ARC Production & Verification Report 12-14-26.docx"
+STANDALONE_MANIFEST_DIR = JULIA_DIR / "manifests" / "r3_20261213_v2"
 
 BAD_TOKEN_RE = re.compile(r"\b(nan|inf|-inf|none|null)\b", re.IGNORECASE)
 PROSE_BAD_TOKEN_RE = re.compile(r"\b(NaN|nan|-?inf|Infinity|None)\b")
@@ -103,8 +105,76 @@ def verify_validation_csv(path: Path, min_rows: int) -> tuple[int, int]:
     return n_pass, n_total
 
 
+def check_standalone_manifests(mdir: Path) -> None:
+    """Standalone integrity audit of archived Round 3 manifests inside GlimpseABM.jl."""
+    assert mdir.is_dir(), f"Missing archived Round 3 manifest directory: {mdir}"
+    hex64 = re.compile(r"^[0-9a-f]{64}$")
+
+    reg = json.loads((mdir / "r3_numbers_registry.json").read_text(encoding="utf-8"))
+    manifest = json.loads((mdir / "results_r3_arc_manifest.json").read_text(encoding="utf-8"))
+    canon = str(reg["provenance"]["canonical_commit"])
+    assert canon.startswith("82ac982"), f"Unexpected canonical commit: {canon}"
+
+    sources = manifest.get("sources", [])
+    outputs = manifest.get("generated_outputs", [])
+    assert len(sources) >= 89, f"Expected >= 89 source digests, got {len(sources)}"
+    assert len(outputs) >= 44, f"Expected >= 44 output digests, got {len(outputs)}"
+    for item in list(sources) + list(outputs):
+        assert hex64.match(str(item.get("sha256", ""))), f"Invalid SHA-256 entry: {item}"
+
+    prov = pd.read_csv(mdir / "provenance_validation.csv")
+    assert len(prov) == 72 and (prov["status"].astype(str).str.lower() == "pass").all(), "provenance_validation check failed"
+
+    replay = pd.read_csv(mdir / "seed_replay_verification.csv")
+    assert len(replay) == 88 and (replay["status"].astype(str).str.lower() == "pass").all(), "seed_replay_verification check failed"
+    assert (replay["runtime_commit"].astype(str) == canon).all(), "Replay commit mismatch"
+    assert (replay["git_code_dirty"].astype(str).str.lower() == "false").all(), "Replay dirty flag set"
+    max_surv = float(replay.loc[replay["metric"].str.contains("surv"), "abs_diff"].max())
+    assert max_surv == 0.0, f"Unexpected survival replay diff: {max_surv}"
+
+    t6 = pd.read_csv(mdir / "table6_strategic_anticipation.csv")
+    assert len(t6) == 33 and set(t6["condition"]) == set(reg["strategic_anticipation_50seed"]["cells"].keys()), "Table 6 condition set mismatch"
+
+    sw_sum = pd.read_csv(mdir / "third_order_share_sweep" / "third_order_share_sweep_summary.csv")
+    sw_raw = pd.read_csv(mdir / "third_order_share_sweep" / "third_order_share_sweep_per_run.csv")
+    sw_prov = dict(pd.read_csv(mdir / "third_order_share_sweep" / "run_provenance.csv").values)
+    assert len(sw_sum) == 17 and len(sw_raw) == 510, "Third-order sweep shape mismatch"
+    assert str(sw_prov.get("src_dirty")).lower() == "false", "Third-order sweep src_dirty != false"
+    assert float(sw_prov.get("anchor_replay_max_surv_diff", 1.0)) == 0.0, "Third-order anchor replay diff != 0"
+
+    src_files = sorted((JULIA_DIR / "src").glob("*.jl"))
+    assert len(src_files) == 17, f"Expected 17 src/*.jl files, found {len(src_files)}"
+
+    print("STANDALONE ARCHIVED MANIFEST AUDIT PASSED!")
+    print(f"  Canonical engine commit:    {canon[:7]} ({len(src_files)}/17 src/*.jl files present)")
+    print(f"  ARC provenance checks:      {len(prov)}/{len(prov)} PASS")
+    print(f"  Cross-arch seed replay:     {len(replay)}/{len(replay)} PASS (max |Δsurv| = {max_surv:.2e})")
+    print(f"  Archived SHA-256 digests:   {len(sources)} sources + {len(outputs)} exhibits (100% valid 64-hex)")
+    print(f"  Strategic factorial cells:  {len(t6)}/33 matched to r3_numbers_registry.json")
+    print(f"  Third-order diagnostic:     {len(sw_sum)} cells x 30 paired seeds ({len(sw_raw)} rows, anchor diff = 0.00e+00)")
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Round 3 fail-closed manifest and exhibit auditor.")
+    parser.add_argument(
+        "--check-manifests",
+        action="store_true",
+        help="Verify archived Round 3 manifests inside standalone GlimpseABM.jl (no monorepo manuscript/ required).",
+    )
+    args = parser.parse_args()
+    if args.check_manifests:
+        check_standalone_manifests(STANDALONE_MANIFEST_DIR)
+        return
+
     manifest_path = GENDIR / "results_r3_arc_manifest.json"
+    if not manifest_path.is_file():
+        raise SystemExit(
+            f"Full exhibit/docx audit requires the monorepo manuscript exhibits (not found at {manifest_path}).\n"
+            f"For standalone GlimpseABM.jl verification, run:\n"
+            f"  python3 scripts/audit_r3_exhibits_and_docx.py --check-manifests\n"
+            f"Or pass MANUSCRIPT_DIR=/path/to/manuscript to run the full monorepo .docx/figure audit."
+        )
+    from docx import Document
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     reg = json.loads((GENDIR / "r3_numbers_registry.json").read_text(encoding="utf-8"))
 

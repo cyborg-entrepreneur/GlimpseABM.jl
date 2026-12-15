@@ -47,7 +47,7 @@ from scipy.stats import t as student_t
 HERE = Path(__file__).resolve()
 JULIA_DIR = HERE.parents[1]
 PROJECT = JULIA_DIR.parents[1]
-MANUSCRIPT = PROJECT / "manuscript"
+MANUSCRIPT = Path(os.environ.get("MANUSCRIPT_DIR", str(PROJECT / "manuscript")))
 RESULTS = JULIA_DIR / "results"
 
 RUN_TAG = "flux_r3_20261213_v2"

@@ -34,7 +34,7 @@ SUITE_PRESET=expanded VENTURE_PANEL=1 \
 
 # Suite 2: Endogenous adoption & fixed-tier addenda (14 conditions x 50 seeds)
 SUITE_PRESET=adoption VENTURE_PANEL=1 \
-  OUTPUT_DIR=results/adoption_flux_r3_${RUN_TAG} \
+  OUTPUT_DIR=results/reviewer_adoption_flux_r3_${RUN_TAG} \
   julia --threads=auto --project=. scripts/run_reviewer_robustness_suite.jl
 
 # Suite 3: 33-cell capacity identification grid
@@ -75,12 +75,19 @@ All certified Round 3 summary tables, provenance records, SHA-256 source/output 
 - `provenance_validation.csv` — 72/72 provenance lock checks (`git_commit = 82ac982`, `git_code_dirty = false`).
 - `third_order_share_sweep/third_order_share_sweep_summary.csv` — 17-cell × 30-seed strategic diffusion & Frontier adoption-share threshold sweep.
 
-Once local simulation outputs exist under `results/`, run the two fail-closed verification commands:
+To immediately verify the archived Round 3 manifests inside a fresh standalone clone of `GlimpseABM.jl` (no raw `results/` or monorepo `manuscript/` directory required):
+
+```bash
+python3 scripts/audit_r3_exhibits_and_docx.py --check-manifests
+```
+
+Once local simulation outputs exist under `results/`, run independent cross-architecture live seed replay directly from the repository root:
 
 ```bash
 python3 scripts/verify_r3_seed_replay.py --run-tag flux_r3_20261213_v2
-python3 scripts/audit_r3_exhibits_and_docx.py
 ```
+
+*(Note: Full figure/table/`.docx` compilation via `build_etp_results_r3_arc.py`, `build_r3_final_docx_report.py`, and full-mode `audit_r3_exhibits_and_docx.py` targets the monorepo manuscript workspace; pass `MANUSCRIPT_DIR=/path/to/manuscript` and `TOWNSEND_VIZ_STYLE_DIR` when executing those exhibit compilers outside the monorepo.)*
 
 ---
 

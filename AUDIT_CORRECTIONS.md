@@ -45,8 +45,16 @@ Before executing the final 50-seed ARC production run, we commissioned an indepe
 4. Numerical stability, RNG, and determinism,
 5. Reproducibility and statistical reporting.
 
-All raw prompts, initial reports (identifying 19 unique blocking defects plus 6 deeper simultaneous-isolation edge cases across NF snapshot isolation, post-hoc baseline matching, exact pure-Python Student-*t* fallback, conditional realized-multiple denominator exclusion, and provenance verification), and **5/5 PASS post-remediation sign-off reports** are archived verbatim in:
+All raw prompts, initial reports (identifying 19 unique blocking defects plus 6 deeper simultaneous-isolation edge cases across NF snapshot isolation, post-hoc baseline matching, exact pure-Python Student-*t* fallback, conditional realized-multiple denominator exclusion, and provenance verification), intermediate re-audits, and final **`0 Blocking` (5/5 PASS)** sign-off reports are archived verbatim in:
+- [`audit/README.md`](audit/README.md) *(chronological reading guide + transparent accounting of the 4 residual non-blocking `Should Fix` items `S1–S4` and auditor memory-index blinding caveat on `mechanism-fidelity.md`)*
 - [`audit/r3_codex_audit_20261213/`](audit/r3_codex_audit_20261213/)
 - [`audit/r3_codex_reaudit_20261213/`](audit/r3_codex_reaudit_20261213/)
 
 Crucially, none of the Phase A–D remediations undermined or reversed the model's core causal mechanisms; every fix refined magnitude accuracy, placebo purity, simultaneous experimental isolation, control matching, and statistical/audit reliability.
+
+---
+
+## Archival & Byte-Exact Provenance Notes
+
+- **Verbatim Round 1 archive (`v1-published-results-2026-01-31`):** Archived **100% verbatim without scrubbing** from private commit `6179270` so editors can audit the exact January 2026 state, including early January 2026 AI-drafted working memos (`START_HERE.md`, `ICC_ANALYSIS_CORRECTED.md`, `STATISTICAL_IMPLEMENTATION_COMPLETE.md`, `RUN_LEVEL_ANALYSIS_IMPLEMENTATION.md`) and an earlier AMJ draft template (`MANUSCRIPT_STATISTICAL_LANGUAGE.md`).
+- **Byte-exact `82ac982` `src/` lock:** All 17 files in `src/` are maintained **100% byte-identical** to canonical production commit `82ac982` so every `src/` SHA-256 hash matches the 50-seed ARC execution identically. Because maintaining strict byte parity takes precedence over post-freeze comment edits, `src/GlimpseABM.jl:11` retains the original `Rady, R.` docstring citation from `82ac982` (corrected to `Rady, J.` in `README.md` and `Project.toml`), and inline comments in `src/` referencing Round 2 editorial specifications are intentionally left unedited rather than scrubbed.

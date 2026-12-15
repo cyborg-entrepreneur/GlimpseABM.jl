@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from pathlib import Path
 
 import pandas as pd
@@ -29,7 +30,7 @@ from docx.shared import Inches, Pt, RGBColor
 HERE = Path(__file__).resolve()
 JULIA_DIR = HERE.parents[1]
 PROJECT = JULIA_DIR.parents[1]
-MANUSCRIPT = PROJECT / "manuscript"
+MANUSCRIPT = Path(os.environ.get("MANUSCRIPT_DIR", str(PROJECT / "manuscript")))
 RUN_TAG = "flux_r3_20261213_v2"
 PACKAGE_TAG = "results_r3_remediated_20261213"
 
