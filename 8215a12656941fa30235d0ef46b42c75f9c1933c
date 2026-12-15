@@ -1,0 +1,6 @@
+Update supplementary appendices (2026-07-23, branch agent/update-supplementary-appendices, PR #1)
+
+Explanatory Audit Note (added 2026-12-15; original commit untouched):
+
+- **Exact diff verified:** 1 file changed (`docs/supplementary_appendices.docx`, binary update from 514,895 bytes to 521,049 bytes). **Zero simulation source files (`src/`), scripts, manifests, or tests were touched.**
+- **Archival & PR disposition:** Tagged as `v2-r2-submitted-2026-07-23` to preserve the exact Round 2 submission state, and fast-forward merged cleanly into `main` prior to Round 3 (`efa08c2`) with zero history rewriting (resolving GitHub PR #1 as `MERGED`).
