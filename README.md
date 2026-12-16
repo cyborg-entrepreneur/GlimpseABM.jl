@@ -21,13 +21,13 @@ This repository preserves the complete, unrewritten revision trail so editors an
 |---|---|---|
 | `v1-published-results-2026-01-31` | **Round 1 Submission (Jan 2026)** | Exact January 2026 codebase archived verbatim without scrubbing from commit `6179270` (`git checkout v1-published-results-2026-01-31`). |
 | `v2-r2-submitted-2026-07-23` | **Round 2 Submission (Jul 2026)** | Exact July 23, 2026 public package (`8215a12`, `flux_full_20260720_v1`); historical manifests archived in `manifests/r2_20260720_v1/`. |
-| `v3-r3-certified-2026-12-13` *(current `main`)* | **Round 3 Certified Release (Dec 2026)** | Canonical `src/` byte-identical to certified engine commit `82ac982` (`RUN_TAG = flux_r3_20261213_v2`, 8,800 paired ARC markets / 8,800,000 founder histories across 5 suites + 17-cell 30-seed third-order diagnostic sweep). Verified by 3,080 Julia + 16 Python tests, 5/5 blind cross-family Codex re-audit (`0 Blocking`; 4 minor non-blocking `Should Fix` items documented in [`audit/README.md`](audit/README.md)), 88/88 live cross-architecture seed replay (`max |Δsurv| = 0.00e+00`), and SHA-256 exhibit manifests (`manifests/r3_20261213_v2/`). |
+| `v3-r3-certified-2026-12-13` *(current `main`)* | **Round 3 Certified Release (Dec 2026)** | Canonical `src/` byte-identical to certified engine commit `82ac982` (`RUN_TAG = flux_r3_20261213_v2`, 9,750 unique paired markets / 9,750,000 founder histories across 6 core 50-seed suites—including the elevated 23-cell × 50-seed Three-Level GPS Diffusion, Adoption-Share & Endogenous Strategic Adoption suite; 9,950 total suite-cell runs including 4×50 cross-suite anchor checks). Verified by 3,080 Julia + 16 Python tests, 5/5 blind cross-family Codex re-audit (`0 Blocking`; 4 minor non-blocking `Should Fix` items documented in [`audit/README.md`](audit/README.md)), 88/88 live cross-architecture seed replay + 4/4 Core Suite #6 ARC anchor replays (`max |Δsurv| = 0.00e+00`, `max |ΔVC| = 1.11e-16`), and SHA-256 exhibit manifests (`manifests/r3_20261213_v2/`). |
 
 ---
 
 ## AI Assistance & Human Oversight Disclosure
 
-Throughout this project's roughly three-year evolution, the human authors conceived and directed every scientific element of the study—originating the theoretical framework, defining the Knightian uncertainty constructs and observable-only micro-primitives, anchoring exogenous parameters to empirical benchmarks, designing the experimental suites and counterfactual factorials, adjudicating every modeling decision and audit finding, and writing and interpreting the theoretical contributions. To translate those human-specified designs into a scalable computational codebase (evolving from early Python prototypes to the canonical Julia engine: ~21,106 lines in `src/`, ~10,147 lines in `test/`, and ~15,680 lines of active public experiment and verification scripts—~29,325 lines including historical scripts in the full development repository), the authors worked iteratively with AI coding tools that drafted the majority of the implementation code, Python-to-Julia refactoring, diagnostic probes, and test/exhibit scaffolding under continuous human architectural guidance and fail-closed executable verification.
+Throughout this project's roughly three-year evolution, the human authors conceived and directed every scientific element of the study—originating the theoretical framework, defining the Knightian uncertainty constructs and observable-only micro-primitives, anchoring exogenous parameters to empirical benchmarks, designing the experimental suites and counterfactual factorials, adjudicating every modeling decision and audit finding, and writing and interpreting the theoretical contributions. To translate those human-specified designs into a scalable computational codebase (evolving from early Python prototypes to the canonical Julia engine: ~21,106 lines in `src/`, ~10,147 lines in `test/`, and ~16,426 lines of active public experiment and verification scripts—~36,700 lines including historical scripts in the full development repository), the authors worked iteratively with AI coding tools that drafted the majority of the implementation code, Python-to-Julia refactoring, diagnostic probes, and test/exhibit scaffolding under continuous human architectural guidance and fail-closed executable verification.
 
 In addition, before Round 3 production execution, we commissioned an independent cross-family AI code audit (OpenAI Codex CLI `gpt-6-astra`, operating in a read-only sandbox strictly blind to all simulation outputs and manuscript prose across five risk dimensions). Every raw audit prompt, initial report, intermediate re-audit, and final `0 Blocking` sign-off report—along with a chronological index and transparent accounting of 4 minor non-blocking `Should Fix` items—is archived verbatim in [`audit/`](audit/) (start with [`audit/README.md`](audit/README.md)).
 
@@ -75,7 +75,7 @@ SUITE_PRESET=adoption VENTURE_PANEL=1 julia --project=. --threads=auto scripts/r
 julia --project=. --threads=auto scripts/run_capacity_identification_sweep.jl
 julia --project=. --threads=auto scripts/run_posthoc_strategic_counterfactuals.jl
 
-# 33-cell Round 3 strategic-anticipation factorial & 17-cell third-order diffusion/share sweep
+# 33-cell Round 3 strategic-anticipation factorial & 23-cell Core Suite #6 (50-seed GPS diffusion & adoption)
 python3 scripts/run_strategic_anticipation_suite.py
 python3 scripts/run_third_order_share_sweep.py
 
@@ -102,7 +102,7 @@ src/                              # Canonical Julia ABM engine (byte-identical t
   simulation.jl                   # Round orchestration (sequential SB & strict simultaneous NF)
   action_keys.jl, numpy_rng.jl, utils.jl, io.jl
 
-scripts/                          # All 5 production suites, third-order sweep, probes, replay & audit
+scripts/                          # All 6 core 50-seed production suites, probes, replay & audit
 test/                             # 3,080 Julia + 16 Python regression checks
 arc/                              # Path-parameterized Slurm HPC launch contract
 manifests/

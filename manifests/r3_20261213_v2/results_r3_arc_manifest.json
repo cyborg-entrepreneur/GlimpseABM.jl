@@ -6,6 +6,12 @@
       -18.12,
       -14.048000000000002
     ],
+    "endogenous_strategic_frontier_share_pct": {
+      "ADOPT_STRAT_BASE_C8FH": 2.224,
+      "ADOPT_STRAT_BASE_C8FH_FREE": 7.23,
+      "ADOPT_STRAT_REAL_C8FH": 3.638,
+      "ADOPT_STRAT_REAL_C8FH_FREE": 6.624
+    },
     "fixed_negative_conditions_holm_significant": 79,
     "fixed_survival_conditions_negative": 81,
     "fixed_survival_conditions_total": 86,
@@ -13,7 +19,12 @@
     "strategic_negative_vc_cells": 32,
     "strategic_positive_vc_cells": [
       "REAL_NF_DIAG_C3_FRONTIER_ONLY"
-    ]
+    ],
+    "third_order_gps_panel_b_vc_range": [
+      -0.1181487654196767,
+      -0.0915123107703589
+    ],
+    "third_order_gps_total_cells": 23
   },
   "figures": [
     "fig1_baseline_paradox",
@@ -21,6 +32,7 @@
     "fig3_robustness_boundaries",
     "fig4_adoption_equilibrium",
     "fig5_strategic_anticipation_ladder",
+    "fig6_third_order_gps_thresholds",
     "figA1_created_concentration",
     "figA2_capacity_grid",
     "figA3_performativity_strategic",
@@ -30,7 +42,7 @@
     {
       "bytes": 17707,
       "path": "manuscript/figures/results_r3_remediated_20261213/fig1_baseline_paradox.pdf",
-      "sha256": "6e67bba43f31e7707c5cc03ced171c17ad8d669b047f4151f69fa8909a47b25d"
+      "sha256": "1153b3c4e19922628d8d6060378e3f039778bfcc0a11ae844efe0f6e0afff213"
     },
     {
       "bytes": 170848,
@@ -45,7 +57,7 @@
     {
       "bytes": 22336,
       "path": "manuscript/figures/results_r3_remediated_20261213/fig2_channel_split.pdf",
-      "sha256": "a49c6ee5a619c6453db4ee249bf2a1fc75a6406a67a87ae17476f118cfd7ebbd"
+      "sha256": "a90818f018d11b2de11325a8181b2d65dd261f93920af80583de736d3e8a14d6"
     },
     {
       "bytes": 245726,
@@ -60,7 +72,7 @@
     {
       "bytes": 20435,
       "path": "manuscript/figures/results_r3_remediated_20261213/fig3_robustness_boundaries.pdf",
-      "sha256": "085a3cc92c18b906e86c8bd714ce8a1578f6171e5a1dba67654032ad3a34a93b"
+      "sha256": "cc73299f7f77e8ee8679287f498a1ad0794db6902a80f80a8fa256533e1aaf22"
     },
     {
       "bytes": 273780,
@@ -75,7 +87,7 @@
     {
       "bytes": 17475,
       "path": "manuscript/figures/results_r3_remediated_20261213/fig4_adoption_equilibrium.pdf",
-      "sha256": "2439686371ae6a0eb651152658f51daab9f640a4b6f4c85108b37b7981376820"
+      "sha256": "90efab5ada134f2ea4d79371fd714109cec0144a216c03bf0eaba3bb881212fd"
     },
     {
       "bytes": 191286,
@@ -90,7 +102,7 @@
     {
       "bytes": 21210,
       "path": "manuscript/figures/results_r3_remediated_20261213/fig5_strategic_anticipation_ladder.pdf",
-      "sha256": "465aa6d538d0cde97210d8f43fddd7cc7f3567f5c730b560611a6cf50110dab3"
+      "sha256": "3a2a8be1f4ca5c01d8bc9ea572164a62292f00ed06ebdb4d05213a64d9e79c40"
     },
     {
       "bytes": 219777,
@@ -103,9 +115,24 @@
       "sha256": "780b5df11b56a42b7b98ad118d576f8915d72f27cc774173ce5edd450059be21"
     },
     {
+      "bytes": 24547,
+      "path": "manuscript/figures/results_r3_remediated_20261213/fig6_third_order_gps_thresholds.pdf",
+      "sha256": "455cc5dfe7ba9778ab6c6649cb6ea48ac5811b312e5939ada03a1c68f45c1add"
+    },
+    {
+      "bytes": 405494,
+      "path": "manuscript/figures/results_r3_remediated_20261213/fig6_third_order_gps_thresholds.png",
+      "sha256": "a7f8b888141f7d6831bea49b248cb2a47ed3c4f996d2dc6dbebbec87ea2b11ca"
+    },
+    {
+      "bytes": 2680,
+      "path": "manuscript/figures/results_r3_remediated_20261213/fig6_third_order_gps_thresholds.viz.json",
+      "sha256": "3cd4a5ea535e0fb061495b90168f9c8edcb36952a9c7d781bca529596b6e48a5"
+    },
+    {
       "bytes": 16420,
       "path": "manuscript/figures/results_r3_remediated_20261213/figA1_created_concentration.pdf",
-      "sha256": "a461cdbab0084f1dfdf443e0eaab8e4104be4e5ca4c95a4306b14817967fb4d7"
+      "sha256": "e704491f660563fc12c59f1f9df16b863f97c3a7675c39ca2b7f0a6fe338aba8"
     },
     {
       "bytes": 125213,
@@ -120,7 +147,7 @@
     {
       "bytes": 20799,
       "path": "manuscript/figures/results_r3_remediated_20261213/figA2_capacity_grid.pdf",
-      "sha256": "65f339dfda17c9260578a34aff7929dc9d018ced28229ef5e1a10a5020beca51"
+      "sha256": "3705daf872ddffdae734e23bc0ed1b32781ed6a810336818318e0aa13b0c9130"
     },
     {
       "bytes": 114741,
@@ -135,7 +162,7 @@
     {
       "bytes": 19901,
       "path": "manuscript/figures/results_r3_remediated_20261213/figA3_performativity_strategic.pdf",
-      "sha256": "12f67af28e88b74fe84c21ecb725f5314d94a3ff7f9f51ca91944a86d33a42bf"
+      "sha256": "c88551f14f46b3ee62abe61b7a3c1061c69cd91a3c21f795708adbd378d6a1c9"
     },
     {
       "bytes": 206264,
@@ -150,7 +177,7 @@
     {
       "bytes": 23092,
       "path": "manuscript/figures/results_r3_remediated_20261213/figA4_strategic_mechanism_profiles.pdf",
-      "sha256": "b1fc8927154e1835c844a2c269a220682a6a2ce79a7769972b4bea032b3d308c"
+      "sha256": "de50fecf989630d5daece9764fb8eee149df982fa81e39af0a387ef37c3ed670"
     },
     {
       "bytes": 231314,
@@ -208,9 +235,9 @@
       "sha256": "dc1321d48e3c2cdc3ee8f6a64caf81172685c6e4fb8c51b3f7adbd93d1aff3b3"
     },
     {
-      "bytes": 27796,
+      "bytes": 49578,
       "path": "manuscript/generated/results_r3_remediated_20261213/r3_numbers_registry.json",
-      "sha256": "670c86d90800cafcd33b8aa0f2dc6d5d5ed938364b43b33782822a73b33da700"
+      "sha256": "7c666805994c585c788b42a47a277d0de6c44bba1d80f3b2749928a0d78077c8"
     },
     {
       "bytes": 1285,
@@ -246,6 +273,16 @@
       "bytes": 5245,
       "path": "manuscript/generated/results_r3_remediated_20261213/table6_strategic_anticipation.md",
       "sha256": "521d7f7c62960c336ad8c1477d5cf12da5fc6475b3d36aa7345e1a02e05e6bb3"
+    },
+    {
+      "bytes": 15557,
+      "path": "manuscript/generated/results_r3_remediated_20261213/table7_third_order_gps.csv",
+      "sha256": "07877eacc235bd895f57cf8f5b5923655211f8f65b7b507b475ad16eaa460790"
+    },
+    {
+      "bytes": 5075,
+      "path": "manuscript/generated/results_r3_remediated_20261213/table7_third_order_gps.md",
+      "sha256": "8939c6f4ca80106257686bee261bc8c986b89c2e41ffd29cced75d7f5b17f7d6"
     }
   ],
   "medium": "dual-safe color with grayscale-redundant position, shape, and luminance encodings",
@@ -447,6 +484,26 @@
       "bytes": 912654,
       "path": "glimpse_abm/julia/results/flux_r3_arc_analysis_flux_r3_20261213_v2/choice_set_probe/choice_set_composition_p11.csv",
       "sha256": "eee596675c3ff5345534888fb791fdf478f9e4491b44352a953770a1dfdbaa57"
+    },
+    {
+      "bytes": 434,
+      "path": "glimpse_abm/julia/results/third_order_gps_flux_r3_flux_r3_20261213_v2/run_provenance.csv",
+      "sha256": "e0a1076a55dacbc29a7b1d9bd30f23cf548d0f6e7358e1f8ab69cc0f23931768"
+    },
+    {
+      "bytes": 574691,
+      "path": "glimpse_abm/julia/results/third_order_gps_flux_r3_flux_r3_20261213_v2/third_order_gps_per_run.csv",
+      "sha256": "32b137620c89afdaed7f0e0e077e6c78b649ab7718fb62d3e580d0afb2727e27"
+    },
+    {
+      "bytes": 15773,
+      "path": "glimpse_abm/julia/results/third_order_gps_flux_r3_flux_r3_20261213_v2/third_order_gps_summary.csv",
+      "sha256": "a6b41662adb140b21a0afc53ba4590c3ad4c90583dfcf15adc409d009cf6a856"
+    },
+    {
+      "bytes": 407,
+      "path": "glimpse_abm/julia/results/third_order_gps_flux_r3_flux_r3_20261213_v2/third_order_gps_validation.csv",
+      "sha256": "434cfea911afdcf51d633577e7586802ac5d6e7ce6758791a1e91363b4b4f724"
     },
     {
       "bytes": 3560510,
@@ -706,6 +763,7 @@
     "table4_new_probes",
     "table5_adoption",
     "table6_strategic_anticipation",
+    "table7_third_order_gps",
     "appendix_table_A1_full_robustness",
     "appendix_table_A2_capacity",
     "appendix_table_A3_baseline_ates",
@@ -728,7 +786,12 @@
     "seed_replay_checks_total": 88,
     "seed_replay_max_surv_diff": 0.0,
     "strategic_anticipation_conditions": 33,
-    "total_simulated_markets": 8800
+    "third_order_gps_anchor_conditions": 4,
+    "third_order_gps_anchor_exact_match": true,
+    "third_order_gps_conditions": 23,
+    "third_order_gps_unique_new_conditions": 19,
+    "total_simulated_markets": 9750,
+    "total_suite_cell_runs": 9950
   },
   "venue": "Entrepreneurship Theory and Practice"
 }

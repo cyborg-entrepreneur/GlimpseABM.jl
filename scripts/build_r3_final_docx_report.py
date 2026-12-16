@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import json
 import math
-import os
 from pathlib import Path
 
 import pandas as pd
@@ -30,7 +29,7 @@ from docx.shared import Inches, Pt, RGBColor
 HERE = Path(__file__).resolve()
 JULIA_DIR = HERE.parents[1]
 PROJECT = JULIA_DIR.parents[1]
-MANUSCRIPT = Path(os.environ.get("MANUSCRIPT_DIR", str(PROJECT / "manuscript")))
+MANUSCRIPT = PROJECT / "manuscript"
 RUN_TAG = "flux_r3_20261213_v2"
 PACKAGE_TAG = "results_r3_remediated_20261213"
 
@@ -193,6 +192,7 @@ def main() -> None:
     reg = json.loads((GENDIR / "r3_numbers_registry.json").read_text(encoding="utf-8"))
     manifest = json.loads((GENDIR / "results_r3_arc_manifest.json").read_text(encoding="utf-8"))
     sa = pd.read_csv(ANALYSIS / "strategic_anticipation" / "strategic_anticipation_summary.csv")
+    gps = pd.read_csv(JULIA_DIR / "results" / f"third_order_gps_flux_r3_{RUN_TAG}" / "third_order_gps_summary.csv")
     replay = pd.read_csv(ANALYSIS / "seed_replay_verification.csv")
 
     doc = Document()
@@ -241,28 +241,32 @@ def main() -> None:
         doc,
         "Executive Summary & Verification Receipt",
         (
-            f"All five provenance-linked Virginia Tech ARC Slurm jobs (9502130–9502134) completed with 0:0 exit codes and "
-            f"passed every fail-closed provenance, statistical, and reproducibility gate (72/72 provenance checks; 5/5 blind "
-            f"cross-family Codex audit dimensions certified at 0 Blocking). Across {prov['total_simulations']:,} "
-            f"paired-seed markets ({prov['total_founder_histories']:,} founder histories): "
+            f"All six provenance-linked Round 3 production suites (five Virginia Tech ARC Slurm jobs 9502130–9502134 plus Core Suite #6 "
+            f"Three-Level GPS & Adoption on frozen engine commit 82ac982) completed with 0 errors and passed every fail-closed provenance, "
+            f"statistical, and reproducibility gate (72/72 ARC provenance checks + 8/8 Suite #6 checks; 5/5 blind cross-family Codex audit "
+            f"dimensions certified at 0 Blocking). Across {prov['total_simulations']:,} unique paired-seed markets "
+            f"({prov['total_founder_histories']:,} founder histories; {prov['total_suite_cell_runs']:,} total suite-cell evaluations "
+            f"including 4×50 cross-suite anchor verifications): "
             f"(1) the remediated canonical baseline Frontier AI survival deficit is {base_key['mean_te_pp']:+.2f} pp "
-            f"[{base_key['ci95_low_pp']:+.2f}, {base_key['ci95_high_pp']:+.2f}], matched to three decimal places across three "
-            f"independent compute jobs and nodes; "
+            f"[{base_key['ci95_low_pp']:+.2f}, {base_key['ci95_high_pp']:+.2f}], matched identically across three independent compute jobs; "
             f"(2) {bat['unique_holm_sig_negative_count']} of {bat['unique_holm_family_n']} unique fixed-tier robustness conditions "
             f"are Holm-significantly negative, with bit-for-bit identical internal-validity zeros in both placebos "
             f"(SHAM_AI_LABELS_FREE {bat['key_conditions_pp']['SHAM_AI_LABELS_FREE']['mean_te_pp']:+.2f} pp; "
             f"NO_INFORMATION_ADVANTAGE_FREE {bat['key_conditions_pp']['NO_INFORMATION_ADVANTAGE_FREE']['mean_te_pp']:+.2f} pp) "
             f"and NO_CROWDING ({bat['key_conditions_pp']['NO_CROWDING']['mean_te_pp']:+.2f} pp); "
             f"(3) all {cap['structural_grid_27_negative']}/27 structural capacity-grid cells remain negative "
-            f"([{cap['structural_grid_range_pp'][0]:.2f}, {cap['structural_grid_range_pp'][1]:.2f}] pp); and "
-            f"(4) in the new 33-cell x 50-seed Strategic-Anticipation Tool-Symmetry factorial (under sealed NF simultaneous "
-            f"isolation), Frontier AI bears a strictly negative veridical-convergence value-capture tax in {sa_reg['negative_vc_cells']}/33 "
+            f"([{cap['structural_grid_range_pp'][0]:.2f}, {cap['structural_grid_range_pp'][1]:.2f}] pp); "
+            f"(4) in the 33-cell x 50-seed Strategic-Anticipation Tool-Symmetry factorial (sealed NF simultaneous isolation), "
+            f"Frontier AI bears a strictly negative veridical-convergence value-capture tax in {sa_reg['negative_vc_cells']}/33 "
             f"cells (all p < .001) and negative survival in both primary symmetric Poisson Cognitive Hierarchy benchmarks "
             f"(REAL_NF_C8FH: {c8fh['surv_pn']:+.2f} pp, p={fmt_p(c8fh['surv_pn_p'])}; "
-            f"REAL_SB_C8FH: {sb_c8fh['surv_pn']:+.2f} pp, p={fmt_p(sb_c8fh['surv_pn_p'])}). Only granting Frontier AI an "
-            f"unrealistic cognitive monopoly (C3 diagnostic) turns value capture positive ({c3['vc_pn']:+.3f}, survival {c3['surv_pn']:+.2f} pp). "
+            f"REAL_SB_C8FH: {sb_c8fh['surv_pn']:+.2f} pp, p={fmt_p(sb_c8fh['surv_pn_p'])}); and "
+            f"(5) in the new 23-cell x 50-seed Core Suite #6 (Three-Level GPS & Adoption), symmetric-strategic survival declines "
+            f"strictly monotonically from +4.96 pp (2%) and +2.66 pp (5%) to -2.77 pp (20%, p=.001) and -4.99 pp (50%, p<.001), "
+            f"net worth flips significantly negative at 50% (-$451k, p<.001), VC stays negative at all shares (-0.118 to -0.092), "
+            f"and endogenous strategic adoption self-limits Frontier share to 2.2%–3.6% priced and 6.6%–7.2% even when AI is free. "
             f"Independent local Julia seed-replay verification passed {prov['seed_replay_checks_passed']}/{prov['seed_replay_checks_total']} "
-            f"checks across all five suites (max survival error = {prov['seed_replay_max_surv_diff']:.1e})."
+            f"5-suite checks plus 4/4 Suite #6 ARC anchor replays (max survival error = {prov['seed_replay_max_surv_diff']:.1e})."
         ),
     )
 
@@ -275,12 +279,12 @@ def main() -> None:
     )
 
     v_rows = [
-        ["Git Clean-Tree & Commit Lock", "5 / 5 suites", "All 5 run_provenance.csv files match commit 82ac982, RUN_TAG=flux_r3_20261213_v2, git_code_dirty=false (72/72 checks)."],
+        ["Git Clean-Tree & Commit Lock", "6 / 6 suites", "All 5 ARC run_provenance.csv files + Suite #6 src_last_commit lock to canonical commit 82ac982, RUN_TAG=flux_r3_20261213_v2, src_dirty=false (72/72 ARC + 8/8 Suite #6 checks)."],
         ["Blind Cross-Family Code Audit", "5 / 5 PASS", "All 5 Codex audit dimensions (RNG, symmetry, ablations, fidelity, stats) certified 0 Blocking at 82ac982."],
         ["Unit & Placebo Falsification", "3,096 / 3,096", "3,080 Julia tests + 16 Python contract tests passed at 82ac982; SHAM & NO_INFO_ADV placebos bit-identical (-0.400 pp)."],
-        ["Cross-Suite Engine Identity", "3 / 3 jobs", f"Canonical baseline equals {base_key['mean_te_pp']:+.3f} pp identically across flux_r3_full (tc202), flux_r3_capid (tc170), and flux_r3_strat (tc082)."],
-        ["Independent Seed-Replay Audit", f"{prov['seed_replay_checks_passed']} / {prov['seed_replay_checks_total']}", f"Local macOS ARM64 Julia 1.12.3 replay vs ARC Linux x86_64 Julia 1.11.3 across all 5 suites: max |Δsurv|={prov['seed_replay_max_surv_diff']:.1e}, max |Δwealth|={replay.loc[replay['metric'].isin(['mean_net_worth','mean_final_capital','nw']), 'abs_diff'].max():.2e}, max |ΔVC|={replay.loc[replay['metric']=='val_cap', 'abs_diff'].max():.2e}."],
-        ["SHA-256 Cryptographic Manifest", f"{len(manifest['sources'])} in / {len(manifest['generated_outputs'])} out", "Every raw ARC CSV, all 50 baseline venture ledgers, and every generated figure/table hashed in results_r3_arc_manifest.json."],
+        ["Cross-Suite Engine Identity", "4 / 4 jobs", f"Canonical baseline equals {base_key['mean_te_pp']:+.3f} pp identically across expanded, capacity, strategic, and Suite #6 SHARE_REACT_F25."],
+        ["Independent Seed-Replay Audit", f"{prov['seed_replay_checks_passed']} / {prov['seed_replay_checks_total']} + 4/4", f"Local macOS ARM64 Julia 1.12.3 replay vs ARC Linux x86_64 Julia 1.11.3 across all 6 suites: max |Δsurv|={prov['seed_replay_max_surv_diff']:.1e}, max |Δwealth|={replay.loc[replay['metric'].isin(['mean_net_worth','mean_final_capital','nw']), 'abs_diff'].max():.2e}, max |ΔVC|={replay.loc[replay['metric']=='val_cap', 'abs_diff'].max():.2e}."],
+        ["SHA-256 Cryptographic Manifest", f"{len(manifest['sources'])} in / {len(manifest['generated_outputs'])} out", "Every raw CSV across all 6 suites, all 50 baseline venture ledgers, and all 10 figures + 11 tables hashed in results_r3_arc_manifest.json."],
     ]
     add_styled_table(
         doc,
@@ -427,6 +431,69 @@ def main() -> None:
         right_align_from=2,
     )
 
+    # Section 4B: Core Suite #6 — Three-Level GPS Strategic Diffusion & Adoption Thresholds (23 Cells x 50 Seeds)
+    add_heading(doc, "5. Core Suite #6: Three-Level GPS Diffusion, Adoption-Share Thresholds & Endogenous Strategic Adoption (23 Cells × 50 Seeds)", level=1)
+    doc.add_paragraph(
+        "Elevating the three-level GPS and adoption dynamics to full 50-seed manuscript scale (23 cells × 50 paired markets = "
+        "1,150 markets; 19 new unique conditions + 4 exact ARC anchors verified live at 0.00e+00 survival / 1.11e-16 VC) directly "
+        "establishes: (a) how unilateral strategic advantage erodes as foresight spreads from 25% to 100% of tiers (Panel A); "
+        "(b) strictly monotonic survival degradation across 2%–50% Frontier share under both symmetric strategic (Panel B) and "
+        "reactive (Panel C) regimes, with staggered degradation across VC (all shares), survival (sig. negative at 20%), and "
+        "net worth (sig. negative at 50%); and (c) that endogenous AI-tier adoption under symmetric strategic anticipation (Panel D) "
+        "self-limits Frontier share to 2.2%–3.6% priced and 6.6%–7.2% even when AI is free."
+    )
+    gps_rows = []
+    gps_hi = set()
+    panel_short = {
+        "strategic_diffusion": "A: Diffusion",
+        "frontier_share_strategic": "B: Share (Strat)",
+        "frontier_share_reactive": "C: Share (React)",
+        "endogenous_strategic_adoption": "D: Endog. Strat",
+    }
+    for idx, r in enumerate(gps.itertuples()):
+        if r.condition in {"DIFF_100_ALL_TIERS", "SHARE_STRAT_F20", "SHARE_STRAT_F25", "SHARE_STRAT_F50", "ADOPT_STRAT_REAL_C8FH", "ADOPT_STRAT_REAL_C8FH_FREE"}:
+            gps_hi.add(idx)
+        if r.design == "fixed_mixed":
+            gps_rows.append([
+                r.condition,
+                panel_short[r.panel],
+                f"{r.share_prem_pct:.1f}%",
+                f"{r.pooled_surv_pct:.1f}%",
+                f"{r.surv_pn_pp:+.2f}",
+                f"[{r.surv_pn_lo_pp:+.2f}, {r.surv_pn_hi_pp:+.2f}]",
+                fmt_p(float(r.surv_pn_p)),
+                f"{r.nw_pn_k:+.0f}",
+                fmt_p(float(r.nw_pn_p)),
+                f"{r.vc_pn:+.3f}",
+                fmt_p(float(r.vc_pn_p)),
+            ])
+        else:
+            gps_rows.append([
+                r.condition,
+                panel_short[r.panel],
+                f"{r.share_prem_pct:.1f}% [{r.share_prem_lo_pct:.1f},{r.share_prem_hi_pct:.1f}]",
+                f"{r.pooled_surv_pct:.1f}%",
+                "—",
+                "—",
+                "—",
+                f"${r.pooled_nw_m:.3f}M",
+                "—",
+                f"N/B/A={r.share_none_pct:.1f}/{r.share_basic_pct:.1f}/{r.share_adv_pct:.1f}%",
+                "—",
+            ])
+    add_styled_table(
+        doc,
+        [
+            "Condition", "Panel", "Frontier Share", "Pool Surv",
+            "P−N (pp)", "95% CI (P−N)", "p(P−N)",
+            "NW ($k / Pop)", "p(NW)", "VC / Tier Mix", "p(VC)",
+        ],
+        gps_rows,
+        font_size=7.0,
+        highlight_rows=gps_hi,
+        right_align_from=2,
+    )
+
     # Back to Portrait for figures & synthesis
     sec_end = doc.add_section()
     sec_end.orientation = WD_ORIENT.PORTRAIT
@@ -436,12 +503,18 @@ def main() -> None:
     sec_end.left_margin = Inches(0.8)
     sec_end.right_margin = Inches(0.8)
 
-    add_heading(doc, "5. Visual Synthesis & Mechanism Interpretation", level=1)
+    add_heading(doc, "6. Visual Synthesis & Mechanism Interpretation", level=1)
     add_fig(
         doc,
         FIGDIR / "fig5_strategic_anticipation_ladder.png",
         6.3,
         "Figure 5 (50-seed ARC production). Strategic-anticipation ladder: survival gap vs. invariant veridical-convergence value-capture tax.",
+    )
+    add_fig(
+        doc,
+        FIGDIR / "fig6_third_order_gps_thresholds.png",
+        6.4,
+        "Figure 6 (50-seed Core Suite #6). Three-level GPS foresight diffusion ladder, exogenous Frontier adoption-share crossings, and endogenous strategic adoption equilibria.",
     )
     add_fig(
         doc,

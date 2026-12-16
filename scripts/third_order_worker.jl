@@ -1,6 +1,8 @@
 #!/usr/bin/env julia
-"""Persistent single-threaded Julia worker for the standalone Third-Order Diagnostic Sweep.
-Executes on the frozen canonical GlimpseABM engine (zero src/ edits).
+"""Persistent single-threaded Julia worker for Core Suite #6:
+Three-Level GPS Strategic Diffusion, Exogenous Adoption-Share & Endogenous Strategic Adoption Sweep.
+
+Executes directly on the frozen canonical GlimpseABM engine (commit 82ac982, zero src/ edits).
 Communicates via newline-delimited JSON3 over stdin/stdout for zero shared-GC contention.
 """
 
@@ -41,17 +43,24 @@ end
 
 function run_job(job::Dict{String,Any})
     seed = Int(job["seed"])
+    design = String(get(job, "design", "fixed_mixed"))
+    is_emergent = (design == "emergent")
     f = Float64(job["frontier_share"])
+    free_ai = Bool(get(job, "free_ai", false))
+
     cfg = EmergentConfig(
         N_AGENTS = N_AGENTS,
         N_ROUNDS = N_ROUNDS,
         RANDOM_SEED = seed,
-        AGENT_AI_MODE = "fixed",
+        AGENT_AI_MODE = is_emergent ? "emergent" : "fixed",
         enable_round_logging = false,
     )
     cfg.NICHE_SIZE_LOG_SIGMA = 1.5
     cfg.OPS_COST_INTENSITY = 0.85 * Float64(job["ops_mult"])
     cfg.DERIVED_KNOWLEDGE_QUALITY_GATE = 0.55
+    if free_ai
+        cfg.AI_COST_INTENSITY = 0.0
+    end
     if !Bool(job["follow"])
         cfg.SEQUENTIAL_DECISIONS_ENABLED = false
         cfg.SOCIAL_PROOF_WEIGHT = 0.0
@@ -73,21 +82,39 @@ function run_job(job::Dict{String,Any})
     end
     GlimpseABM.initialize!(cfg)
 
-    other = (1.0 - f) / 3.0
-    tier_dist = Dict("none" => other, "basic" => other, "advanced" => other, "premium" => f)
-    rng = MersenneTwister(seed)
-    sim = EmergentSimulation(config=cfg, initial_tier_distribution=tier_dist, seed=seed)
-    apply_balanced_fixed_tiers!(sim, share_tier_assignments(N_AGENTS, f, rng))
+    if is_emergent
+        # Match run_reviewer_robustness_suite.jl ADOPT_* initialization: 100% start at "none"
+        tier_dist = Dict("none" => 1.0, "basic" => 0.0, "advanced" => 0.0, "premium" => 0.0)
+        sim = EmergentSimulation(config=cfg, initial_tier_distribution=tier_dist, seed=seed)
+    else
+        other = (1.0 - f) / 3.0
+        tier_dist = Dict("none" => other, "basic" => other, "advanced" => other, "premium" => f)
+        rng = MersenneTwister(seed)
+        sim = EmergentSimulation(config=cfg, initial_tier_distribution=tier_dist, seed=seed)
+        apply_balanced_fixed_tiers!(sim, share_tier_assignments(N_AGENTS, f, rng))
+    end
+
     for r in 1:N_ROUNDS
         GlimpseABM.step!(sim, r)
     end
 
+    agent_nw(a) = GlimpseABM.get_capital(a) + (
+        a.alive ? sum((Float64(inv["amount"]) for inv in a.active_investments if !get(inv, "capital_released_at_death", false)); init=0.0) : 0.0
+    )
+
     pooled_surv = mean(a.alive ? 1.0 : 0.0 for a in sim.agents)
+    pooled_nw = mean(agent_nw(a) for a in sim.agents)
+    n_alive_total = count(a -> a.alive, sim.agents)
+
     out = Dict{String,NamedTuple}()
     for t in TIERS
         ags = [a for a in sim.agents if GlimpseABM.get_ai_level(a) == t]
-        surv = mean(a.alive ? 1.0 : 0.0 for a in ags)
-        nw = mean((GlimpseABM.get_capital(a) + (a.alive ? sum((Float64(inv["amount"]) for inv in a.active_investments if !get(inv, "capital_released_at_death", false)); init=0.0) : 0.0)) for a in ags)
+        n_t = length(ags)
+        n_alive_t = count(a -> a.alive, ags)
+        share_t = n_t / N_AGENTS
+        alive_share_t = n_alive_total > 0 ? (n_alive_t / n_alive_total) : NaN
+        surv = n_t > 0 ? mean(a.alive ? 1.0 : 0.0 for a in ags) : NaN
+        nw = n_t > 0 ? mean(agent_nw(a) for a in ags) : NaN
         vcs_founder = Float64[]
         for a in ags
             vcs = [Float64(ev[1]) / Float64(ev[4]) for ev in a.venture_ledger if ev[4] > 0.0]
@@ -110,25 +137,46 @@ function run_job(job::Dict{String,Any})
             end
             tot_cap > 0.0 ? sum(sort(collect(values(fp_cap)); rev=true)[1:min(5, length(fp_cap))]) / tot_cap : NaN
         end
-        out[t] = (n=length(ags), surv=surv, nw=nw, vc=vc, sat_mat=sat_mat, cmult=cmult, top5_conc=top5_conc)
+        out[t] = (
+            n=n_t,
+            share=share_t,
+            alive_share=alive_share_t,
+            surv=surv,
+            nw=nw,
+            vc=vc,
+            sat_mat=sat_mat,
+            cmult=cmult,
+            top5_conc=top5_conc,
+        )
     end
     fval(x) = isfinite(x) ? x : nothing
     return Dict{String,Any}(
         "panel" => job["panel"],
+        "design" => design,
         "condition" => job["condition"],
         "param_value" => f,
         "param_display" => Float64(job["param_value"]),
         "run_idx" => Int(job["run_idx"]),
         "seed" => seed,
         "n_prem" => out["premium"].n,
+        "share_none" => out["none"].share,
+        "share_basic" => out["basic"].share,
+        "share_adv" => out["advanced"].share,
+        "share_prem" => out["premium"].share,
+        "alive_share_none" => fval(out["none"].alive_share),
+        "alive_share_basic" => fval(out["basic"].alive_share),
+        "alive_share_adv" => fval(out["advanced"].alive_share),
+        "alive_share_prem" => fval(out["premium"].alive_share),
         "pooled_surv" => pooled_surv,
-        "surv_none" => out["none"].surv,
-        "surv_basic" => out["basic"].surv,
-        "surv_adv" => out["advanced"].surv,
-        "surv_prem" => out["premium"].surv,
-        "nw_none" => out["none"].nw,
-        "nw_adv" => out["advanced"].nw,
-        "nw_prem" => out["premium"].nw,
+        "pooled_nw" => pooled_nw,
+        "surv_none" => fval(out["none"].surv),
+        "surv_basic" => fval(out["basic"].surv),
+        "surv_adv" => fval(out["advanced"].surv),
+        "surv_prem" => fval(out["premium"].surv),
+        "nw_none" => fval(out["none"].nw),
+        "nw_basic" => fval(out["basic"].nw),
+        "nw_adv" => fval(out["advanced"].nw),
+        "nw_prem" => fval(out["premium"].nw),
         "vc_none" => fval(out["none"].vc),
         "vc_adv" => fval(out["advanced"].vc),
         "vc_prem" => fval(out["premium"].vc),

@@ -10,16 +10,18 @@ Single-RUN_TAG fail-closed contract:
   * Fails closed if any of the 5 run_provenance.csv files, 5 ARC validation
     reports, or seed_replay_verification.csv fails any check.
 
-Canonical inputs (176 conditions x 50 paired markets = 8,800 simulations):
+Canonical inputs (195 unique conditions x 50 paired markets = 9,750 unique simulations;
+199 total suite cells including 4 cross-suite 50-seed anchor verifications):
   * expanded suite:           86 fixed-tier + 1 emergent = 87 conditions x 50
   * endogenous-adoption:      14 conditions x 50
   * capacity-identification:  33 cells x 50
   * exploratory post hoc:     9 conditions x 50
   * strategic anticipation:   33 Round 3 tool-symmetry cells x 50
+  * three-level GPS & adopt:  23 cells x 50 (19 unique new + 4 exact ARC anchors)
 
 Outputs:
-  * manuscript/figures/results_r3_remediated_20261213/   (5 main + 4 appendix figures, 300-dpi PNG + PDF)
-  * manuscript/generated/results_r3_remediated_20261213/ (10 editable tables + CSVs + registry + manifest)
+  * manuscript/figures/results_r3_remediated_20261213/   (6 main + 4 appendix figures, 300-dpi PNG + PDF)
+  * manuscript/generated/results_r3_remediated_20261213/ (11 editable tables + CSVs + registry + manifest)
 """
 
 from __future__ import annotations
@@ -47,7 +49,7 @@ from scipy.stats import t as student_t
 HERE = Path(__file__).resolve()
 JULIA_DIR = HERE.parents[1]
 PROJECT = JULIA_DIR.parents[1]
-MANUSCRIPT = Path(os.environ.get("MANUSCRIPT_DIR", str(PROJECT / "manuscript")))
+MANUSCRIPT = PROJECT / "manuscript"
 RESULTS = JULIA_DIR / "results"
 
 RUN_TAG = "flux_r3_20261213_v2"
@@ -59,6 +61,7 @@ ADOPTION = RESULTS / f"reviewer_adoption_flux_r3_{RUN_TAG}"
 CAPACITY = RESULTS / f"capacity_identification_flux_r3_{RUN_TAG}"
 POSTHOC = RESULTS / f"posthoc_strategic_flux_r3_{RUN_TAG}"
 STRATEGIC = RESULTS / f"strategic_anticipation_flux_r3_{RUN_TAG}"
+THIRD_ORDER_GPS = RESULTS / f"third_order_gps_flux_r3_{RUN_TAG}"
 ANALYSIS = RESULTS / f"flux_r3_arc_analysis_{RUN_TAG}"
 CHOICE_PROBE = ANALYSIS / "choice_set_probe"
 
@@ -150,6 +153,10 @@ SOURCE_FILES = [
     ANALYSIS / "strategic_anticipation" / "strategic_anticipation_validation.csv",
     CHOICE_PROBE / "choice_set_overlap_summary_p11.csv",
     CHOICE_PROBE / "choice_set_composition_p11.csv",
+    THIRD_ORDER_GPS / "run_provenance.csv",
+    THIRD_ORDER_GPS / "third_order_gps_per_run.csv",
+    THIRD_ORDER_GPS / "third_order_gps_summary.csv",
+    THIRD_ORDER_GPS / "third_order_gps_validation.csv",
 ]
 
 
@@ -316,6 +323,7 @@ def validate_inputs() -> dict[str, object]:
         ("performativity", ANALYSIS / "performativity" / "performative_validation_checks.csv", 1),
         ("posthoc", ANALYSIS / "strategic_posthoc" / "posthoc_strategic_validation_checks.csv", 1),
         ("strategic_anticipation", ANALYSIS / "strategic_anticipation" / "strategic_anticipation_validation.csv", 6),
+        ("third_order_gps", THIRD_ORDER_GPS / "third_order_gps_validation.csv", 8),
         ("provenance", ANALYSIS / "provenance_validation.csv", 72),
         ("seed_replay", ANALYSIS / "seed_replay_verification.csv", 88),
     ]:
@@ -353,6 +361,33 @@ def validate_inputs() -> dict[str, object]:
             f"Cross-suite canonical baseline mismatch: expanded={baseline_pp}, capacity={canon_pp}, strategic={base_sb_c0_pp}"
         )
 
+    # Core Suite #6 (Three-Level GPS & Adoption) fail-closed provenance & anchor cross-check
+    with (THIRD_ORDER_GPS / "run_provenance.csv").open(newline="") as fh:
+        gps_kv = {r["parameter"]: r["value"] for r in csv.DictReader(fh)}
+    if gps_kv.get("run_tag") != RUN_TAG:
+        raise AssertionError(f"third_order_gps: run_tag={gps_kv.get('run_tag')} != {RUN_TAG}")
+    if gps_kv.get("src_last_commit") != CANONICAL_COMMIT:
+        raise AssertionError(f"third_order_gps: src_last_commit={gps_kv.get('src_last_commit')} != {CANONICAL_COMMIT}")
+    if gps_kv.get("src_dirty") != "false":
+        raise AssertionError(f"third_order_gps: src_dirty={gps_kv.get('src_dirty')} != false")
+    if int(gps_kv.get("n_runs", "0")) != 50 or int(gps_kv.get("n_cells", "0")) != 23:
+        raise AssertionError(f"third_order_gps: expected 23 cells x 50 runs, got {gps_kv}")
+    if float(gps_kv.get("anchor_replay_max_surv_diff", "1.0")) != 0.0:
+        raise AssertionError(f"third_order_gps: anchor_replay_max_surv_diff != 0: {gps_kv}")
+    gps_raw = pd.read_csv(THIRD_ORDER_GPS / "third_order_gps_per_run.csv")
+    gps_sum = pd.read_csv(THIRD_ORDER_GPS / "third_order_gps_summary.csv").set_index("condition")
+    if len(gps_sum) != 23 or len(gps_raw) != 23 * 50:
+        raise AssertionError(f"third_order_gps: expected 23 summary / 1150 raw rows, got {len(gps_sum)} / {len(gps_raw)}")
+    strat_idx = strat_sum.set_index("condition")
+    for gps_c, sa_c in [
+        ("DIFF_25_FRONTIER_ONLY_SELF", "REAL_NF_DIAG_C3_FRONTIER_ONLY"),
+        ("DIFF_100_ALL_TIERS", "REAL_NF_C8"),
+        ("SHARE_STRAT_F25", "REAL_NF_C8FH"),
+        ("SHARE_REACT_F25", "BASE_SB_C0"),
+    ]:
+        if not math.isclose(float(gps_sum.loc[gps_c, "surv_pn_pp"]), float(strat_idx.loc[sa_c, "surv_pn"]), abs_tol=1e-9):
+            raise AssertionError(f"third_order_gps anchor mismatch {gps_c} vs {sa_c}")
+
     replay = pd.read_csv(ANALYSIS / "seed_replay_verification.csv")
     required_replay_suites = {"expanded", "adoption", "capacity", "strategic_posthoc", "strategic_anticipation"}
     obs_replay_suites = set(replay["suite"].astype(str).unique())
@@ -379,10 +414,15 @@ def validate_inputs() -> dict[str, object]:
         "capacity_cells": len(cap_manifest),
         "posthoc_conditions": len(post_manifest),
         "strategic_anticipation_conditions": len(strat_manifest),
+        "third_order_gps_conditions": len(gps_sum),
+        "third_order_gps_unique_new_conditions": 19,
+        "third_order_gps_anchor_conditions": 4,
         "paired_markets_per_cell": 50,
-        "total_simulated_markets": 50 * (87 + 14 + 33 + 9 + 33),
+        "total_simulated_markets": 50 * (87 + 14 + 33 + 9 + 33 + 19),
+        "total_suite_cell_runs": 50 * (87 + 14 + 33 + 9 + 33 + 23),
         "baseline_frontier_survival_effect_pp": baseline_pp,
         "cross_suite_baseline_exact_match": True,
+        "third_order_gps_anchor_exact_match": True,
         "seed_replay_checks_passed": int((replay["status"] == "pass").sum()),
         "seed_replay_checks_total": len(replay),
         "seed_replay_max_surv_diff": float(replay.loc[replay["metric"].str.contains("surv"), "abs_diff"].max()),
@@ -851,6 +891,175 @@ def main_figure_5(strat_sum: pd.DataFrame) -> None:
              f"in every non-monopoly cell and turns positive ({c3.vc_pn:+.3f}, survival {c3.surv_pn:+.2f} pp) only when strategic "
              "anticipation is granted exclusively as a Frontier monopoly (C3)."),
         uncertainty="Paired 95% Student-t intervals across 50 held-out markets per condition.",
+        styles={"focal": TSTY["premium"]},
+    )
+
+
+def main_figure_6(gps_sum: pd.DataFrame, adopt_runs: pd.DataFrame) -> None:
+    """Core Suite #6 (50 paired seeds): Three-level GPS foresight diffusion,
+    exogenous Frontier share crossing, staggered net-worth degradation, and
+    endogenous adoption equilibrium under symmetric strategic anticipation."""
+    g = gps_sum.set_index("condition")
+    fig, ((a1, a2), (a3, a4)) = plt.subplots(
+        2, 2, figsize=(8.2, 6.4), gridspec_kw={"wspace": 0.30, "hspace": 0.38}
+    )
+    fig.subplots_adjust(left=0.095, right=0.98, bottom=0.10, top=0.92, wspace=0.30, hspace=0.38)
+
+    # Panel (a): Strategic-foresight diffusion ladder (25% -> 100% tiers strategic)
+    diff_order = [
+        ("DIFF_25_FRONTIER_ONLY_CROSS", "25%\nFrontier\nonly"),
+        ("DIFF_50_FRONTIER_ADV", "50%\nFrontier+\nAdv"),
+        ("DIFF_75_ALL_AI", "75%\nAll AI\ntiers"),
+        ("DIFF_100_ALL_TIERS", "100%\nAll 4\ntiers"),
+    ]
+    xd = np.arange(len(diff_order))
+    surv_d = [float(g.loc[c, "surv_pn_pp"]) for c, _ in diff_order]
+    lo_d = [float(g.loc[c, "surv_pn_lo_pp"]) for c, _ in diff_order]
+    hi_d = [float(g.loc[c, "surv_pn_hi_pp"]) for c, _ in diff_order]
+    vc_d = [float(g.loc[c, "vc_pn"]) for c, _ in diff_order]
+
+    a1.axhline(0, color=REF, lw=0.85, ls=(0, (2, 2)), zorder=1)
+    a1.plot(xd, surv_d, color=FOCAL, lw=1.4, zorder=2)
+    for xi, (val, lo, hi, vcv) in enumerate(zip(surv_d, lo_d, hi_d, vc_d)):
+        a1.plot([xi, xi], [lo, hi], color=ERRBAR, lw=1.0, zorder=2)
+        col = EMPH if val < 0 else FOCAL
+        a1.scatter(xi, val, s=36, marker="D" if xi in (0, 3) else "o", color=col, edgecolor="white", lw=0.6, zorder=3)
+        y_pos = hi + 1.15 if val >= 0 else lo - 1.35
+        a1.text(xi, y_pos, f"VC {vcv:+.3f}", ha="center", va="center", fontsize=6.6, color="#2C3E50" if vcv >= 0 else EMPH)
+    a1.set_xlim(-0.38, 3.38)
+    a1.set_xticks(xd)
+    a1.set_xticklabels([lbl for _, lbl in diff_order], fontsize=7.0)
+    a1.set_ylim(-6.5, 21.5)
+    a1.set_ylabel("Frontier − No AI survival (pp)", fontsize=8.0)
+    a1.set_title("Foresight diffusion ladder (25% to 100%)", loc="left", fontsize=8.5)
+    clean(a1); panel(a1, "a")
+
+    # Panel (b): Exogenous Frontier share crossing (5-year survival, strategic vs reactive)
+    shares = [2, 5, 10, 15, 20, 25, 50]
+    s_conds = [f"SHARE_STRAT_F{p:02d}" for p in shares]
+    r_conds = [f"SHARE_REACT_F{p:02d}" for p in shares]
+    xs = np.array(shares, dtype=float)
+
+    a2.axhline(0, color=REF, lw=0.85, ls=(0, (2, 2)), zorder=1)
+    a2.axvspan(10, 15, color="#F3EFE6", alpha=0.85, zorder=0)
+    endog_real = float(g.loc["ADOPT_STRAT_REAL_C8FH", "share_prem_pct"])
+    a2.axvline(endog_real, color=TCOL["advanced"], lw=0.95, ls="--", zorder=1)
+
+    ss_m = [float(g.loc[c, "surv_pn_pp"]) for c in s_conds]
+    ss_lo = [float(g.loc[c, "surv_pn_lo_pp"]) for c in s_conds]
+    ss_hi = [float(g.loc[c, "surv_pn_hi_pp"]) for c in s_conds]
+    sr_m = [float(g.loc[c, "surv_pn_pp"]) for c in r_conds]
+    sr_lo = [float(g.loc[c, "surv_pn_lo_pp"]) for c in r_conds]
+    sr_hi = [float(g.loc[c, "surv_pn_hi_pp"]) for c in r_conds]
+
+    a2.plot(xs, ss_m, color=FOCAL, lw=1.45, label="Symmetric strategic (C8FH)", zorder=3)
+    for xv, mv, lo, hi in zip(xs, ss_m, ss_lo, ss_hi):
+        a2.plot([xv, xv], [lo, hi], color=FOCAL, lw=0.9, alpha=0.8, zorder=2)
+    a2.scatter(xs, ss_m, s=30, marker="D", color=FOCAL, edgecolor="white", lw=0.5, zorder=4)
+
+    a2.plot(xs, sr_m, color="#6B7280", lw=1.25, ls="--", label="Reactive baseline", zorder=2)
+    for xv, mv, lo, hi in zip(xs, sr_m, sr_lo, sr_hi):
+        a2.plot([xv, xv], [lo, hi], color="#6B7280", lw=0.85, alpha=0.7, zorder=2)
+    a2.scatter(xs, sr_m, s=26, marker="s", facecolor="white", edgecolor="#6B7280", lw=0.9, zorder=3)
+
+    a2.text(endog_real + 1.4, 9.6, f"Endog. eq. ({endog_real:.1f}%)", fontsize=6.5, color=TCOL["advanced"], va="center")
+    a2.set_xlim(-1.0, 53)
+    a2.set_xticks(shares)
+    a2.set_xticklabels([f"{p}%" for p in shares], fontsize=6.8)
+    a2.set_ylim(-23.0, 14.5)
+    a2.set_xlabel("Frontier AI market share (%)", fontsize=8.0)
+    a2.set_ylabel("Frontier − No AI survival (pp)", fontsize=8.0)
+    a2.set_title("Adoption-share threshold: survival", loc="left", fontsize=8.5)
+    a2.legend(loc="lower left", fontsize=6.6, frameon=False)
+    clean(a2); panel(a2, "b")
+
+    # Panel (c): Staggered net-worth degradation across Frontier market shares
+    a3.axhline(0, color=REF, lw=0.85, ls=(0, (2, 2)), zorder=1)
+    a3.axvspan(10, 15, color="#F3EFE6", alpha=0.85, zorder=0)
+
+    ns_m = [float(g.loc[c, "nw_pn_k"]) for c in s_conds]
+    ns_lo = [float(g.loc[c, "nw_pn_lo_k"]) for c in s_conds]
+    ns_hi = [float(g.loc[c, "nw_pn_hi_k"]) for c in s_conds]
+    nr_m = [float(g.loc[c, "nw_pn_k"]) for c in r_conds]
+    nr_lo = [float(g.loc[c, "nw_pn_lo_k"]) for c in r_conds]
+    nr_hi = [float(g.loc[c, "nw_pn_hi_k"]) for c in r_conds]
+
+    a3.plot(xs, ns_m, color=FOCAL, lw=1.45, label="Symmetric strategic (C8FH)", zorder=3)
+    for xv, mv, lo, hi in zip(xs, ns_m, ns_lo, ns_hi):
+        a3.plot([xv, xv], [lo, hi], color=FOCAL, lw=0.9, alpha=0.8, zorder=2)
+    a3.scatter(xs, ns_m, s=30, marker="D", color=FOCAL, edgecolor="white", lw=0.5, zorder=4)
+
+    a3.plot(xs, nr_m, color="#6B7280", lw=1.25, ls="--", label="Reactive baseline", zorder=2)
+    for xv, mv, lo, hi in zip(xs, nr_m, nr_lo, nr_hi):
+        a3.plot([xv, xv], [lo, hi], color="#6B7280", lw=0.85, alpha=0.7, zorder=2)
+    a3.scatter(xs, nr_m, s=26, marker="s", facecolor="white", edgecolor="#6B7280", lw=0.9, zorder=3)
+
+    pb_vc_lo = float(gps_sum.loc[gps_sum["panel"] == "frontier_share_strategic", "vc_pn"].min())
+    pb_vc_hi = float(gps_sum.loc[gps_sum["panel"] == "frontier_share_strategic", "vc_pn"].max())
+    a3.text(
+        26.5, 580,
+        f"Strategic VC tax:\n{pb_vc_lo:+.3f} to {pb_vc_hi:+.3f}\n(all 7 p < 1e-19)",
+        fontsize=6.5, color=EMPH, bbox=dict(boxstyle="round,pad=0.25", fc="#FFF7ED", ec=EMPH, lw=0.6),
+    )
+    a3.set_xlim(-1.0, 53)
+    a3.set_xticks(shares)
+    a3.set_xticklabels([f"{p}%" for p in shares], fontsize=6.8)
+    a3.set_ylim(-1200, 1420)
+    a3.set_xlabel("Frontier AI market share (%)", fontsize=8.0)
+    a3.set_ylabel("Frontier − No AI net worth ($k)", fontsize=8.0)
+    a3.set_title("Staggered crossing: net worth vs. VC", loc="left", fontsize=8.5)
+    a3.legend(loc="lower left", fontsize=6.6, frameon=False)
+    clean(a3); panel(a3, "c")
+
+    # Panel (d): Endogenous Month-60 Frontier share (Reactive vs Symmetric Strategic)
+    react_base = sample_ci(adopt_runs[(adopt_runs.condition == "ADOPT_BASELINE") & (adopt_runs.tier == "premium")]["tier_share"], scale=100)
+    react_free = sample_ci(adopt_runs[(adopt_runs.condition == "ADOPT_FREE_AI") & (adopt_runs.tier == "premium")]["tier_share"], scale=100)
+    endog_items = [
+        ("Reactive: priced\n(ADOPT_BASELINE)", react_base[0], react_base[1], react_base[2], "#6B7280"),
+        ("Reactive: free AI\n(ADOPT_FREE_AI)", react_free[0], react_free[1], react_free[2], "#9CA3AF"),
+        ("Strategic: priced\n(BASE_NF_C8FH)", float(g.loc["ADOPT_STRAT_BASE_C8FH", "share_prem_pct"]), float(g.loc["ADOPT_STRAT_BASE_C8FH", "share_prem_lo_pct"]), float(g.loc["ADOPT_STRAT_BASE_C8FH", "share_prem_hi_pct"]), FOCAL),
+        ("Strategic: free AI\n(BASE_NF_C8FH)", float(g.loc["ADOPT_STRAT_BASE_C8FH_FREE", "share_prem_pct"]), float(g.loc["ADOPT_STRAT_BASE_C8FH_FREE", "share_prem_lo_pct"]), float(g.loc["ADOPT_STRAT_BASE_C8FH_FREE", "share_prem_hi_pct"]), TCOL["advanced"]),
+        ("Strategic: priced\n(REAL_NF_C8FH)", float(g.loc["ADOPT_STRAT_REAL_C8FH", "share_prem_pct"]), float(g.loc["ADOPT_STRAT_REAL_C8FH", "share_prem_lo_pct"]), float(g.loc["ADOPT_STRAT_REAL_C8FH", "share_prem_hi_pct"]), FOCAL),
+        ("Strategic: free AI\n(REAL_NF_C8FH)", float(g.loc["ADOPT_STRAT_REAL_C8FH_FREE", "share_prem_pct"]), float(g.loc["ADOPT_STRAT_REAL_C8FH_FREE", "share_prem_lo_pct"]), float(g.loc["ADOPT_STRAT_REAL_C8FH_FREE", "share_prem_hi_pct"]), TCOL["advanced"]),
+    ]
+    ye = np.arange(len(endog_items))[::-1]
+    a4.axvspan(10, 15, color="#F3EFE6", alpha=0.85, zorder=0)
+    a4.axvline(20, color=EMPH, lw=0.9, ls=":", zorder=1)
+    for yi, (_, m, lo, hi, col) in zip(ye, endog_items):
+        a4.barh(yi, m, height=0.58, color=col, alpha=0.85, edgecolor="white", lw=0.4, zorder=2)
+        a4.plot([lo, hi], [yi, yi], color=ERRBAR, lw=1.0, zorder=3)
+        a4.text(hi + 0.45, yi, f"{m:.1f}%", va="center", ha="left", fontsize=6.9, color="#2C3E50")
+    a4.text(12.5, 5.98, "10–15%\ncrossing", ha="center", va="top", fontsize=6.2, color="#555E6B")
+    a4.text(20.4, 0.0, "20% sig.\nsurv loss", ha="left", va="bottom", fontsize=6.2, color=EMPH)
+    a4.set_yticks(ye)
+    a4.set_yticklabels([lbl for lbl, *_ in endog_items], fontsize=6.6)
+    a4.set_ylim(-0.65, 6.45)
+    a4.set_xlim(0, 25.0)
+    a4.set_xlabel("Month-60 endogenous Frontier share (%)", fontsize=8.0)
+    a4.set_title("Endogenous equilibrium stays scarce", loc="left", fontsize=8.5)
+    clean(a4); panel(a4, "d")
+
+    f02_s = float(g.loc["SHARE_STRAT_F02", "surv_pn_pp"])
+    f20_s = float(g.loc["SHARE_STRAT_F20", "surv_pn_pp"])
+    f50_s = float(g.loc["SHARE_STRAT_F50", "surv_pn_pp"])
+    save_figure(
+        fig,
+        "fig6_third_order_gps_thresholds",
+        claim="Unilateral strategic advantage erodes as foresight diffuses across tiers; under symmetric strategic anticipation, Frontier survival degrades monotonically with market share (turning significantly negative by 20% and net worth by 50%), while endogenous adoption self-limits Frontier share to 2.2–7.2% even when AI is free.",
+        source=f"{THIRD_ORDER_GPS.name}/third_order_gps_summary.csv & {ADOPTION.name}/reviewer_suite_per_run.csv (50 paired markets per cell, {RUN_TAG}).",
+        caption=("Figure 6. Three-level GPS strategic diffusion, exogenous Frontier adoption-share thresholds, and endogenous "
+                 "strategic adoption equilibria (50 paired markets per condition, N = 1,000, 60 rounds, commit 82ac982). "
+                 "Panel (a) traces comparative-static foresight diffusion from 25% (Frontier-only) to 100% (all four tiers). "
+                 "Panels (b) and (c) sweep Frontier population share from 2% to 50% under symmetric strategic anticipation "
+                 "(REAL_NF_C8FH) versus reactive scoring (BASELINE), showing staggered degradation across value capture "
+                 "(negative at all shares), five-year survival (positive at 2–5%, crossing zero in 10–15%, significantly negative "
+                 "by 20%), and net worth (significantly negative by 50%). Panel (d) compares month-60 endogenous Frontier adoption "
+                 "shares across reactive and symmetric strategic regimes with realistic marginal pricing and zero AI fees."),
+        alt=(f"Four-panel 50-seed summary figure. Panel (a): survival drops from +13.74 pp at 25% strategic to -1.59 pp at 100%. "
+             f"Panel (b): strategic survival declines monotonically from {f02_s:+.2f} pp at 2% to {f20_s:+.2f} pp at 20% and {f50_s:+.2f} pp at 50%. "
+             f"Panel (c): strategic net worth declines from +$633k at 2% to -$451k at 50% while VC stays between {pb_vc_lo:+.3f} and {pb_vc_hi:+.3f}. "
+             "Panel (d): endogenous Frontier share remains 2.2–3.6% priced and 6.6–7.2% free under symmetric strategic anticipation."),
+        uncertainty="95% Student-t intervals across 50 paired held-out markets per condition.",
         styles={"focal": TSTY["premium"]},
     )
 
@@ -1354,6 +1563,69 @@ def build_table_6(strat_sum: pd.DataFrame) -> None:
     )
 
 
+def build_table_7(gps_sum: pd.DataFrame) -> None:
+    """Core Suite #6 (50 paired seeds): 23-cell Three-Level GPS Strategic Diffusion,
+    Exogenous Adoption-Share & Endogenous Strategic Adoption Table."""
+    gps_sum.to_csv(GENDIR / "table7_third_order_gps.csv", index=False)
+    panel_labels = {
+        "strategic_diffusion": "Panel A: Foresight diffusion",
+        "frontier_share_strategic": "Panel B: Share (strategic)",
+        "frontier_share_reactive": "Panel C: Share (reactive)",
+        "endogenous_strategic_adoption": "Panel D: Endog. strategic adopt",
+    }
+    rows = []
+    for r in gps_sum.itertuples():
+        if r.design == "fixed_mixed":
+            rows.append([
+                r.condition,
+                panel_labels[r.panel],
+                f"{r.share_prem_pct:.1f}%",
+                f"{r.pooled_surv_pct:.1f}",
+                fmt_ci(r.surv_pn_pp, r.surv_pn_lo_pp, r.surv_pn_hi_pp, 2, True),
+                fmt_p(float(r.surv_pn_p)),
+                fmt_ci(r.nw_pn_k, r.nw_pn_lo_k, r.nw_pn_hi_k, 0, True),
+                fmt_p(float(r.nw_pn_p)),
+                fmt_ci(r.vc_pn, r.vc_pn_lo, r.vc_pn_hi, 3, True),
+                fmt_p(float(r.vc_pn_p)),
+            ])
+        else:
+            share_ci = fmt_ci(r.share_prem_pct, r.share_prem_lo_pct, r.share_prem_hi_pct, 1, False)
+            pool_ci = fmt_ci(r.pooled_surv_pct, r.pooled_surv_lo_pct, r.pooled_surv_hi_pct, 1, False)
+            nw_ci = fmt_ci(r.pooled_nw_m, r.pooled_nw_lo_m, r.pooled_nw_hi_m, 3, False)
+            rows.append([
+                r.condition,
+                panel_labels[r.panel],
+                f"{share_ci}%",
+                pool_ci,
+                "—",
+                "—",
+                f"Pop ${nw_ci}M",
+                "—",
+                f"N/B/A={r.share_none_pct:.1f}/{r.share_basic_pct:.1f}/{r.share_adv_pct:.1f}%",
+                "—",
+            ])
+    write_table(
+        GENDIR / "table7_third_order_gps.md",
+        "Table 7. Core Suite #6: Three-Level GPS Strategic Diffusion, Exogenous Frontier Adoption-Share, and Endogenous Strategic Adoption (50 paired markets per cell)",
+        [
+            "Condition", "Panel", "Frontier share", "Pooled surv (%)",
+            "P−N surv (pp) [95% CI]", "p(P−N)",
+            "P−N net worth ($k) [95% CI]", "p(NW)",
+            "P−N value capture [95% CI]", "p(VC)",
+        ],
+        rows,
+        (f"Source: {THIRD_ORDER_GPS.name} ({RUN_TAG}, canonical engine commit {CANONICAL_COMMIT[:7]}, src_dirty=false). "
+         "All 23 conditions run across 50 paired markets (N = 1,000, 60 rounds; BASE_SEED = 20260425). "
+         "Four balanced 25%-Frontier anchor cells (DIFF_25_FRONTIER_ONLY_SELF, DIFF_100_ALL_TIERS, SHARE_STRAT_F25, SHARE_REACT_F25) "
+         "match the 50-seed ARC strategic-anticipation suite with live cross-architecture seed-1 replay confirming 0.00e+00 survival "
+         "difference and <=1.11e-16 VC difference. Panel D cells use emergent tier selection (100% start at No AI) under symmetric "
+         "strategic anticipation (REAL_NF_C8FH and BASE_NF_C8FH, priced and zero-fee), reporting terminal month-60 Frontier share [95% CI], "
+         "population survival [95% CI], population mean net worth ($M), and non-Frontier tier shares (paired P−N causal contrasts are "
+         "omitted under self-selection). All fixed-tier intervals and p-values are two-sided paired Student-t (df = 49)."),
+        align=["left", "left", "right", "right", "right", "right", "right", "right", "right", "right"],
+    )
+
+
 def build_appendix_tables(
     battery: pd.DataFrame,
     ates: pd.DataFrame,
@@ -1468,6 +1740,7 @@ def build_numbers_registry(
     strat_sum: pd.DataFrame,
     adopt_runs: pd.DataFrame,
     adopt_overall: pd.DataFrame,
+    gps_sum: pd.DataFrame,
 ) -> dict[str, object]:
     uniq = battery[~battery["saturation_verification_duplicate"]]
     grid = capacity[capacity["role"].isin(["literature_bounded_structural_grid", "canonical"])]
@@ -1475,6 +1748,8 @@ def build_numbers_registry(
     base_led = led_summary.pivot(index="tier", columns="metric", values="mean")
     b_lookup = battery.set_index("condition")
     s_lookup = strat_sum.set_index("condition")
+    g_lookup = gps_sum.set_index("condition")
+    pb_strat = gps_sum[gps_sum["panel"] == "frontier_share_strategic"]
     a_prem = ates[ates["tier"] == "premium"].set_index("outcome")
 
     reg = {
@@ -1482,6 +1757,7 @@ def build_numbers_registry(
             "run_tag": RUN_TAG,
             "canonical_commit": CANONICAL_COMMIT,
             "total_simulations": validation["total_simulated_markets"],
+            "total_suite_cell_runs": validation["total_suite_cell_runs"],
             "total_founder_histories": validation["total_simulated_markets"] * 1000,
             "seed_replay_checks_passed": validation["seed_replay_checks_passed"],
             "seed_replay_checks_total": validation["seed_replay_checks_total"],
@@ -1572,6 +1848,43 @@ def build_numbers_registry(
             },
             "population_survival_pct": float(adopt_overall[adopt_overall.condition == "ADOPT_BASELINE"]["population_survival"].mean() * 100),
         },
+        "third_order_gps_50seed": {
+            "total_cells": len(gps_sum),
+            "unique_new_cells": 19,
+            "arc_anchor_cells": 4,
+            "panel_b_vc_min": float(pb_strat["vc_pn"].min()),
+            "panel_b_vc_max": float(pb_strat["vc_pn"].max()),
+            "panel_b_vc_p_max": float(pb_strat["vc_pn_p"].max()),
+            "panel_a_cross_noai_gain_pp": float(g_lookup.loc["DIFF_100_ALL_TIERS", "surv_none_pct"] - g_lookup.loc["DIFF_25_FRONTIER_ONLY_CROSS", "surv_none_pct"]),
+            "cells": {
+                c: {
+                    "panel": str(g_lookup.loc[c, "panel"]),
+                    "design": str(g_lookup.loc[c, "design"]),
+                    "share_none_pct": float(g_lookup.loc[c, "share_none_pct"]),
+                    "share_basic_pct": float(g_lookup.loc[c, "share_basic_pct"]),
+                    "share_adv_pct": float(g_lookup.loc[c, "share_adv_pct"]),
+                    "share_prem_pct": float(g_lookup.loc[c, "share_prem_pct"]),
+                    "share_prem_lo_pct": float(g_lookup.loc[c, "share_prem_lo_pct"]),
+                    "share_prem_hi_pct": float(g_lookup.loc[c, "share_prem_hi_pct"]),
+                    "alive_share_prem_pct": float(g_lookup.loc[c, "alive_share_prem_pct"]),
+                    "pooled_surv_pct": float(g_lookup.loc[c, "pooled_surv_pct"]),
+                    "pooled_nw_m": float(g_lookup.loc[c, "pooled_nw_m"]),
+                    "surv_none_pct": float(g_lookup.loc[c, "surv_none_pct"]),
+                    "surv_prem_pct": float(g_lookup.loc[c, "surv_prem_pct"]),
+                    "surv_pn_pp": None if pd.isna(g_lookup.loc[c, "surv_pn_pp"]) else float(g_lookup.loc[c, "surv_pn_pp"]),
+                    "surv_pn_lo_pp": None if pd.isna(g_lookup.loc[c, "surv_pn_lo_pp"]) else float(g_lookup.loc[c, "surv_pn_lo_pp"]),
+                    "surv_pn_hi_pp": None if pd.isna(g_lookup.loc[c, "surv_pn_hi_pp"]) else float(g_lookup.loc[c, "surv_pn_hi_pp"]),
+                    "surv_pn_p": None if pd.isna(g_lookup.loc[c, "surv_pn_p"]) else float(g_lookup.loc[c, "surv_pn_p"]),
+                    "surv_pa_pp": None if pd.isna(g_lookup.loc[c, "surv_pa_pp"]) else float(g_lookup.loc[c, "surv_pa_pp"]),
+                    "surv_pa_p": None if pd.isna(g_lookup.loc[c, "surv_pa_p"]) else float(g_lookup.loc[c, "surv_pa_p"]),
+                    "nw_pn_k": None if pd.isna(g_lookup.loc[c, "nw_pn_k"]) else float(g_lookup.loc[c, "nw_pn_k"]),
+                    "nw_pn_p": None if pd.isna(g_lookup.loc[c, "nw_pn_p"]) else float(g_lookup.loc[c, "nw_pn_p"]),
+                    "vc_pn": None if pd.isna(g_lookup.loc[c, "vc_pn"]) else float(g_lookup.loc[c, "vc_pn"]),
+                    "vc_pn_p": None if pd.isna(g_lookup.loc[c, "vc_pn_p"]) else float(g_lookup.loc[c, "vc_pn_p"]),
+                }
+                for c in gps_sum["condition"]
+            },
+        },
     }
     (GENDIR / "r3_numbers_registry.json").write_text(json.dumps(reg, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return reg
@@ -1604,12 +1917,14 @@ def write_source_manifest(validation: dict[str, object], exhibit_data: dict[str,
         "figures": [
             "fig1_baseline_paradox", "fig2_channel_split", "fig3_robustness_boundaries",
             "fig4_adoption_equilibrium", "fig5_strategic_anticipation_ladder",
+            "fig6_third_order_gps_thresholds",
             "figA1_created_concentration", "figA2_capacity_grid",
             "figA3_performativity_strategic", "figA4_strategic_mechanism_profiles",
         ],
         "tables": [
             "table1_baseline_gradient", "table2_channel_effects", "table3_robustness_boundaries",
             "table4_new_probes", "table5_adoption", "table6_strategic_anticipation",
+            "table7_third_order_gps",
             "appendix_table_A1_full_robustness", "appendix_table_A2_capacity",
             "appendix_table_A3_baseline_ates", "appendix_table_A4_choice_sets",
         ],
@@ -1649,32 +1964,35 @@ def main() -> None:
     posthoc = pd.read_csv(ANALYSIS / "strategic_posthoc" / "posthoc_frontier_paired_effects.csv")
     strat_sum = pd.read_csv(ANALYSIS / "strategic_anticipation" / "strategic_anticipation_summary.csv")
     strat_per_run = pd.read_csv(STRATEGIC / "strategic_anticipation_per_run.csv")
+    gps_sum = pd.read_csv(THIRD_ORDER_GPS / "third_order_gps_summary.csv")
     adopt_runs, adopt_overall = adoption_run_outcomes()
     adopt_overall.to_csv(GENDIR / "adoption_population_outcomes.csv", index=False)
 
-    # 9 Publication-grade figures (5 main + 4 appendix)
+    # 10 Publication-grade figures (6 main + 4 appendix)
     main_figure_1(summary, led_summary)
     main_figure_2(ates)
     main_figure_3(battery_for_figure)
     main_figure_4(adopt_runs, adopt_overall)
     main_figure_5(strat_sum)
+    main_figure_6(gps_sum, adopt_runs)
     appendix_figure_a1(ledger_run)
     appendix_figure_a2(capacity)
     appendix_figure_a3(perf, posthoc)
     appendix_figure_a4(strat_per_run)
 
-    # 10 Editable tables + CSV companions
+    # 11 Editable tables + CSV companions
     build_table_1(summary, fixed_run, ledger_run)
     build_table_2(ates)
     build_table_3(outcome_effects_for_table)
     build_table_4(perf, posthoc)
     build_table_5(adopt_runs, adopt_overall)
     build_table_6(strat_sum)
+    build_table_7(gps_sum)
     build_appendix_tables(battery, ates, capacity)
     build_appendix_table_a4(ledger_run)
 
     reg = build_numbers_registry(
-        validation, summary, led_summary, ates, battery, capacity, strat_sum, adopt_runs, adopt_overall
+        validation, summary, led_summary, ates, battery, capacity, strat_sum, adopt_runs, adopt_overall, gps_sum
     )
     exhibit_data = {
         "fixed_survival_conditions_total": reg["expanded_fixed_battery"]["total_fixed_rows"],
@@ -1685,6 +2003,20 @@ def main() -> None:
         "capacity_grid_range_pp": reg["capacity_identification"]["structural_grid_range_pp"],
         "strategic_negative_vc_cells": reg["strategic_anticipation_50seed"]["negative_vc_cells"],
         "strategic_positive_vc_cells": reg["strategic_anticipation_50seed"]["positive_vc_cells"],
+        "third_order_gps_total_cells": reg["third_order_gps_50seed"]["total_cells"],
+        "third_order_gps_panel_b_vc_range": [
+            reg["third_order_gps_50seed"]["panel_b_vc_min"],
+            reg["third_order_gps_50seed"]["panel_b_vc_max"],
+        ],
+        "endogenous_strategic_frontier_share_pct": {
+            c: reg["third_order_gps_50seed"]["cells"][c]["share_prem_pct"]
+            for c in [
+                "ADOPT_STRAT_REAL_C8FH",
+                "ADOPT_STRAT_REAL_C8FH_FREE",
+                "ADOPT_STRAT_BASE_C8FH",
+                "ADOPT_STRAT_BASE_C8FH_FREE",
+            ]
+        },
     }
     write_source_manifest(validation, exhibit_data)
     print(json.dumps({"validation": validation, "exhibit_data": exhibit_data,
