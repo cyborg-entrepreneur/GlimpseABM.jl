@@ -84,6 +84,16 @@ Explanatory Audit Note (added 2026-12-15; original commit untouched):
 - **Exact scope:** Synced the complete certified Round 3 package onto `main` after fast-forward merging `v2-r2-submitted-2026-07-23` (`8215a12`):
   1. All 17 `src/*.jl` files are **100% byte-identical (SHA-256 verified)** to canonical ARC production commit `82ac982` (`RUN_TAG = flux_r3_20261213_v2`), incorporating all 8 September 2026 fixes, December Issues #1–#6 (`3e9d306`), the audited strategic-anticipation tool-symmetry layer (`7b42300`), and all 19 blind cross-family Codex audit blockers + 6 deeper NF simultaneous-isolation edge cases (`82ac982`).
   2. Verified 3,080/3,080 Julia tests + 16/16 Python unittest checks, 5/5 blind Codex re-audit (`0 Blocking`; 4 minor non-blocking `Should Fix` items documented in `audit/README.md`), and 88/88 cross-architecture live seed replay (`max |Δsurv| = 0.00e+00`).
-  3. Preserved July R2 manifests untouched in `manifests/r2_20260720_v1/`, added certified R3 manifests + 17-cell 30-seed third-order diagnostic sweep in `manifests/r3_20261213_v2/`, and archived verbatim blind Codex prompts/reports in `audit/`.
+  3. Preserved July R2 manifests untouched in `manifests/r2_20260720_v1/`, added certified R3 manifests + initial 17-cell 30-seed third-order diagnostic sweep in `manifests/r3_20261213_v2/`, and archived verbatim blind Codex prompts/reports in `audit/`.
+
+---
+
+## `efd1042` (`efd104224b34`) — Elevate Three-Level GPS & Adoption to 50-Seed Core Suite #6 (2026-12-16)
+
+Explanatory Audit Note (added 2026-12-16; zero `src/` modifications):
+
+- **Exact scope:** Elevated the Three-Level GPS Diffusion, Exogenous Frontier Adoption-Share, and Endogenous Strategic Adoption suite from the initial 17-cell 30-seed exploratory sweep to a full **23-cell × 50-seed** core manuscript suite (`N = 1,000`, `60` rounds, `BASE_SEED = 20260425`, `1,150` paired markets; `19` new unique conditions + `4` ARC anchor cells), bringing certified Round 3 production totals to **`9,750` unique paired markets (`9,750,000` founder histories; `9,950` total suite-cell runs)**.
+- **Frozen engine guarantee:** All 17 `src/*.jl` files remained **100% byte-identical (SHA-256 verified)** to canonical engine commit `82ac982` (`src_dirty = false`).
+- **Verification:** `4/4` Core Suite #6 ARC anchor replays verified (`max |Δsurv| = 0.00e+00`, `max |ΔVC| = 1.11e-16`), `250/250` production validation checks PASS, `93/93` source and `49/49` exhibit SHA-256 digests exact (adding Manuscript Figure 6 and Table 7), and `630/630` Word report data cells exact. Separately, live isolated 200-run re-execution of verbatim Round 1 tag `v1-published-results-2026-01-31` (`6179270`, matching `run_fixed_tier_analysis.jl`) confirmed direct Round 1 reproduction (`No AI 56.70% → Premium 35.30%`, `P−N = -21.40 pp`, `t = -6.11`, `p < 10⁻⁷` vs. Jan 31 reported `~60% → ~35%`, `-23.3 pp`).
 
 ---
