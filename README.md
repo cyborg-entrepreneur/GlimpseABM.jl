@@ -21,13 +21,13 @@ This repository preserves the complete, unrewritten revision trail so editors an
 |---|---|---|
 | `v1-published-results-2026-01-31` | **Round 1 Submission (Jan 2026)** | Exact January 2026 codebase archived verbatim without scrubbing from commit `6179270` (`git checkout v1-published-results-2026-01-31`). |
 | `v2-r2-submitted-2026-07-23` | **Round 2 Submission (Jul 2026)** | Exact July 23, 2026 public package (`8215a12`, `flux_full_20260720_v1`); historical manifests archived in `manifests/r2_20260720_v1/`. |
-| `v3-r3-certified-2026-12-13` *(current `main`)* | **Round 3 Certified Release (Dec 2026)** | Canonical `src/` byte-identical to certified engine commit `82ac982` (`RUN_TAG = flux_r3_20261213_v2`, 9,750 unique paired markets / 9,750,000 founder histories across 6 core 50-seed suites—including the elevated 23-cell × 50-seed Three-Level GPS Diffusion, Adoption-Share & Endogenous Strategic Adoption suite; 9,950 total suite-cell runs including 4×50 cross-suite anchor checks). Verified by 3,080 Julia + 16 Python tests, 5/5 blind cross-family Codex re-audit (`0 Blocking`; 4 minor non-blocking `Should Fix` items documented in [`audit/README.md`](audit/README.md)), 88/88 live cross-architecture seed replay + 4/4 Core Suite #6 ARC anchor replays (`max |Δsurv| = 0.00e+00`, `max |ΔVC| = 1.11e-16`), and SHA-256 exhibit manifests (`manifests/r3_20261213_v2/`). |
+| `v3-r3-certified-2026-12-13` *(certified tag `efd1042`; `main` adds docs & crossed Layer 4 archive with `src/` unchanged)* | **Round 3 Certified Release (Dec 2026)** | Canonical `src/` byte-identical to certified engine commit `82ac982` (`RUN_TAG = flux_r3_20261213_v2`, 9,750 unique paired markets / 9,750,000 founder histories across 6 core 50-seed suites—including the elevated 23-cell × 50-seed Strategic Diffusion, Adoption-Share & Endogenous Adoption suite—plus 200 follow-up crossed Layer 4 × `REAL_NF_C8FH` markets archived in `manifests/r3_20261213_v2/layer4_crossed_c8fh/`; 9,950 core suite-cell runs including 4×50 cross-suite anchor checks). Verified by 3,080 Julia + 16 Python tests, 5/5 blind cross-family Codex re-audit (`0 Blocking`; 20 raw → 19 unique initial blockers + 6 NF edge cases; 4 minor non-blocking `Should Fix` items documented in [`audit/README.md`](audit/README.md)), 88/88 live cross-architecture seed replay + 4/4 Core Suite #6 ARC anchor replays (`max |Δsurv| = 0.00e+00`, `max |ΔVC| = 1.11e-16`), and SHA-256 exhibit manifests (`manifests/r3_20261213_v2/`). |
 
 ---
 
 ## AI Assistance & Human Oversight Disclosure
 
-Throughout this project's two-year evolution, the human authors conceived and directed every scientific element of the study—originating the theoretical framework, defining the Knightian uncertainty constructs and observable-only micro-primitives, anchoring exogenous parameters to empirical benchmarks, designing the experimental suites and counterfactual factorials, adjudicating every modeling decision and audit finding, and writing and interpreting the theoretical contributions. To translate those human-specified designs into a scalable computational codebase (evolving from early Python prototypes to the canonical Julia engine: ~21,106 lines in `src/`, ~10,147 lines in `test/`, and ~16,426 lines of active public experiment and verification scripts—~36,700 lines including historical scripts in the full development repository), the authors worked iteratively with AI coding tools that drafted the majority of the implementation code, Python-to-Julia refactoring, diagnostic probes, and test/exhibit scaffolding under continuous human architectural guidance and fail-closed executable verification.
+Throughout this project's two-year evolution, the human authors conceived and directed every scientific element of the study—originating the theoretical framework, defining the Knightian uncertainty constructs and observable-only micro-primitives, anchoring exogenous parameters to empirical benchmarks, designing the experimental suites and counterfactual factorials, adjudicating every modeling decision and audit finding, and writing and interpreting the theoretical contributions. To translate those human-specified designs into a scalable computational codebase (evolving from early Python prototypes to the canonical Julia engine: 21,106 lines in `src/`, 10,147 lines in `test/`, and 16,426 lines of active public experiment and verification scripts on `GlimpseABM.jl`—47,679 total code lines, compared with 36,674 active and historical script lines and 67,924 total code lines in the full development repository, measured Dec 16, 2026 at canonical commit `82ac982`), the authors worked iteratively with AI coding tools that drafted the majority of the implementation code, Python-to-Julia refactoring, diagnostic probes, and test/exhibit scaffolding under continuous human architectural guidance and fail-closed executable verification.
 
 In addition, before Round 3 production execution, we commissioned an independent cross-family AI code audit (OpenAI Codex CLI `gpt-6-astra`, operating in a read-only sandbox strictly blind to all simulation outputs and manuscript prose across five risk dimensions). Every raw audit prompt, initial report, intermediate re-audit, and final `0 Blocking` sign-off report—along with a chronological index and transparent accounting of 4 minor non-blocking `Should Fix` items—is archived verbatim in [`audit/`](audit/) (start with [`audit/README.md`](audit/README.md)).
 
@@ -106,7 +106,7 @@ scripts/                          # All 6 core 50-seed production suites, probes
 test/                             # 3,080 Julia + 16 Python regression checks
 arc/                              # Path-parameterized Slurm HPC launch contract
 manifests/
-  r3_20261213_v2/                 # Certified R3 manifests, SHA-256 digests, 88/88 replay, sweep CSVs
+  r3_20261213_v2/                 # Certified R3 manifests, SHA-256 digests, 88/88 replay, Core Suite #6 & layer4_crossed_c8fh/
   r2_20260720_v1/                 # Preserved historical Round 2 (July 20, 2026) manifests
 audit/
   README.md                       # Chronological index, sign-off table & 4 non-blocking Should Fix items
@@ -114,7 +114,9 @@ audit/
   r3_codex_audit_20261213/        # Blind cross-family Codex initial audit prompts & raw reports
   r3_codex_reaudit_20261213/      # Post-remediation Codex re-audit prompts & 0-Blocking sign-offs
 docs/
-  README.md                       # Archival notice clarifying Round 2 supplement vs. Round 3 manifests
+  README.md                       # Documentation index (model spec, lifecycle protocol & Round 2 archival notice)
+  glimpse-model-v5.md             # Anonymized canonical 82ac982 mathematical & algorithmic model specification
+  COMPUTATIONAL_LIFECYCLE_PROTOCOL.md # Sanitized Nine-Gate (Gates 0–8) computational research lifecycle protocol template
   supplementary_appendices.docx   # Historical Round 2 supplement (July 23, 2026; preserved for archival continuity)
 AUDIT_CORRECTIONS.md              # Chronological log of Sept 2026 & Dec 2026 R3 audit remediations
 REPRODUCING.md                    # Exact reproduction & cross-architecture verification guide

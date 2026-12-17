@@ -13,7 +13,7 @@ All six Round 3 core production suites execute from a single frozen `src/` tree 
 3. **Capacity-identification grid:** 33 cells (`1,650` markets).
 4. **Post-hoc strategic counterfactuals:** 9 cells matched to simultaneous `POSTHOC_BASELINE` (`450` markets).
 5. **Strategic-anticipation tool-symmetry factorial:** 33 pre-specified cells (`1,650` markets; 24 realistic tier-neutral burn `OPS = 1.5725` + 9 baseline burn continuity `OPS = 0.85`, decomposing exit/pivot, simultaneous `NF` vs. sequential `SB`, unilateral vs. symmetric anticipation, Poisson cognitive hierarchy $\tau = 1.5$, depth uplifts `+1/+2/+3`, calibrated forecasts, and free AI).
-6. **Core Suite #6 — Three-Level GPS Diffusion, Exogenous Adoption-Share & Endogenous Strategic Adoption (50 paired seeds):** 23 cells (`1,150` market evaluations; `19` new unique conditions = `950` new paired markets + `4` overlapping balanced 25%-Frontier ARC anchor cells verified live at `max |Δsurv| = 0.00e+00`, `max |ΔVC| = 1.11e-16`), covering: Panel A strategic-foresight diffusion (`25% → 100%`, 5 cells), Panel B symmetric-strategic Frontier population share (`2%–50%` incl. `20%`, 7 cells), Panel C reactive baseline Frontier population share (`2%–50%` incl. `20%`, 7 cells), and Panel D endogenous AI-tier adoption under symmetric strategic anticipation (`ADOPT_STRAT_REAL_C8FH`, `ADOPT_STRAT_REAL_C8FH_FREE`, `ADOPT_STRAT_BASE_C8FH`, `ADOPT_STRAT_BASE_C8FH_FREE`, 4 cells).
+6. **Core Suite #6 — Strategic Diffusion, Exogenous Adoption-Share & Endogenous Strategic Adoption (50 paired seeds):** 23 cells (`1,150` market evaluations; `19` new unique conditions = `950` new paired markets + `4` overlapping balanced 25%-Frontier ARC anchor cells verified live at `max |Δsurv| = 0.00e+00`, `max |ΔVC| = 1.11e-16`), covering: Panel A strategic-foresight diffusion (`25% → 100%`, 5 cells), Panel B symmetric-strategic Frontier population share (`2%–50%` incl. `20%`, 7 cells), Panel C reactive baseline Frontier population share (`2%–50%` incl. `20%`, 7 cells), and Panel D endogenous AI-tier adoption under symmetric strategic anticipation (`ADOPT_STRAT_REAL_C8FH`, `ADOPT_STRAT_REAL_C8FH_FREE`, `ADOPT_STRAT_BASE_C8FH`, `ADOPT_STRAT_BASE_C8FH_FREE`, 4 cells). In addition, a targeted 4-cell × 50-seed follow-up verification crossing Layer 4 endogenous opportunity creation with `REAL_NF_C8FH` (200 markets + `REAL_NF_C8FH` anchor exact within float64 precision) is archived under `manifests/r3_20261213_v2/layer4_crossed_c8fh/`.
 
 ### Exact Round 3 Launch Commands
 
@@ -58,7 +58,7 @@ SWEEP_N_RUNS=50 SWEEP_WORKERS=10 \
 julia --project=. scripts/probe_choice_set_overlap.jl
 ```
 
-For HPC Slurm execution, the exact path-parameterized submission contract used on Virginia Tech ARC is provided in [`arc/submit_flux_r3_arc_20261212.sh`](arc/submit_flux_r3_arc_20261212.sh) and `arc/job_flux_r3_*.sh`.
+For HPC Slurm execution, the exact path-parameterized submission contract is provided in [`arc/submit_flux_r3_arc_20261212.sh`](arc/submit_flux_r3_arc_20261212.sh) and `arc/job_flux_r3_*.sh`.
 
 Add `DRY_RUN=1` to any driver above to verify condition configuration builds without running simulations.
 
@@ -75,19 +75,26 @@ All certified Round 3 summary tables, provenance records, SHA-256 source/output 
 - `provenance_validation.csv` — 72/72 ARC provenance lock checks (`git_commit = 82ac982`, `git_code_dirty = false`).
 - `table7_third_order_gps.csv` & `third_order_gps/` — full 23-cell × 50-seed Core Suite #6 per-run (`1,150` rows), summary, provenance, and 8/8 validation receipts (mirrored under `third_order_share_sweep/` for link stability).
 
-To immediately verify the archived Round 3 manifests inside a fresh standalone clone of `GlimpseABM.jl` (no raw `results/` or monorepo `manuscript/` directory required):
+To immediately verify the archived Round 3 manifests, regression suite, and choice-set overlap diagnostic inside a **fresh standalone clone** of `GlimpseABM.jl` (no raw `results/` or monorepo `manuscript/` directory required):
 
 ```bash
+# 1. Verify archived R3 manifests, 72+8 provenance checks, 88/88 replay receipt & SHA-256 digests
 python3 scripts/audit_r3_exhibits_and_docx.py --check-manifests
+
+# 2. Run all 3,080 Julia unit, behavioral, placebo, fairness, and NF-isolation tests live
+julia --project=. --threads=auto test/runtests.jl
+
+# 3. Run the 3-seed choice-set overlap vs. realized concentration probe live (seeds 4242–4244)
+julia --project=. scripts/probe_choice_set_overlap.jl
 ```
 
-Once local simulation outputs exist under `results/`, run independent cross-architecture live seed replay directly from the repository root:
+Once full raw simulation outputs have been generated under `results/` (or restored from the raw ARC results archive), run independent cross-architecture live seed replay directly from the repository root (pass `--allow-commit-mismatch` when running from a post-tag documentation commit on `main` whose `src/` is byte-identical to `82ac982`):
 
 ```bash
-python3 scripts/verify_r3_seed_replay.py --run-tag flux_r3_20261213_v2
+python3 scripts/verify_r3_seed_replay.py --run-tag flux_r3_20261213_v2 --allow-commit-mismatch
 ```
 
-*(Note: Full figure/table/`.docx` compilation via `build_etp_results_r3_arc.py`, `build_r3_final_docx_report.py`, and full-mode `audit_r3_exhibits_and_docx.py` targets the monorepo manuscript workspace; pass `MANUSCRIPT_DIR=/path/to/manuscript` and `TOWNSEND_VIZ_STYLE_DIR` when executing those exhibit compilers outside the monorepo.)*
+*(Note: Full figure/table/`.docx` compilation via `build_etp_results_r3_arc.py`, `build_r3_final_docx_report.py`, and full-mode `audit_r3_exhibits_and_docx.py` targets the monorepo manuscript workspace; pass `MANUSCRIPT_DIR=/path/to/manuscript` when executing those exhibit compilers outside the monorepo.)*
 
 ---
 
