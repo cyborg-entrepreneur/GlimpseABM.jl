@@ -1,0 +1,15 @@
+parameter,value
+suite,layer4_crossed_c8fh_followup
+design_status,"Follow-up 50-seed crossed verification on frozen canonical engine 82ac982 (zero src/ edits); distinct from pre-specified Core Suites #1-#6 (9,750 markets)."
+generated_at,2026-12-17T10:56:27
+canonical_engine_commit,82ac9826ec6ec2b69d9717e78d4e0bfae4b745bf
+BASE_SEED,20260425
+seeds,20260426..20260475 (exact paired seeds matching ARC Core Suite #5 REAL_NF_C8FH)
+N_AGENTS,1000
+N_ROUNDS,60
+N_RUNS,50
+N_CONDITIONS,5 (1 ARC anchor + 4 crossed Layer 4 treatments; 200 new paired markets)
+anchor_condition,ANCHOR_REAL_NF_C8FH vs ARC REAL_NF_C8FH
+anchor_max_surv_diff_pp,8.882e-16
+anchor_max_nw_diff_k,1.421e-14
+anchor_max_vc_diff,9.714e-17

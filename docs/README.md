@@ -11,4 +11,5 @@ This directory holds three reviewer-facing documentation artifacts:
 - [`../manifests/r3_20261213_v2/r3_numbers_registry.json`](../manifests/r3_20261213_v2/r3_numbers_registry.json)
 - [`../manifests/r3_20261213_v2/table6_strategic_anticipation.csv`](../manifests/r3_20261213_v2/table6_strategic_anticipation.csv)
 - [`../manifests/r3_20261213_v2/table7_third_order_gps.csv`](../manifests/r3_20261213_v2/table7_third_order_gps.csv)
+- [`../manifests/r3_20261213_v2/layer4_crossed_c8fh/layer4_crossed_summary.csv`](../manifests/r3_20261213_v2/layer4_crossed_c8fh/layer4_crossed_summary.csv) *(4-cell, 50-seed follow-up crossed Layer 4 × `REAL_NF_C8FH` verification on frozen `82ac982`; anchor exact to `8.88e-16 pp`)*
 - [`../AUDIT_CORRECTIONS.md`](../AUDIT_CORRECTIONS.md) and [`../audit/README.md`](../audit/README.md)
