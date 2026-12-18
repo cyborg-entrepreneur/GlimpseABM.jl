@@ -74,6 +74,8 @@ All certified Round 3 summary tables, provenance records, SHA-256 source/output 
 - `seed_replay_verification.csv` — 88/88 live cross-architecture replay checks (macOS ARM64 vs. ARC Linux x86_64; 66/88 bit-exact, `max |Δsurv| = 0.00e+00`, `max |ΔVC| = 1.11e-16`). Note that `runtime_commit = 82ac982` identifies the canonical development-monorepo commit from which ARC executed; all 17 `src/*.jl` files in standalone `GlimpseABM.jl` are SHA-256 byte-identical to `82ac982`.
 - `provenance_validation.csv` — 72/72 ARC provenance lock checks (`git_commit = 82ac982`, `git_code_dirty = false`).
 - `table7_third_order_gps.csv` & `third_order_gps/` — full 23-cell × 50-seed Core Suite #6 per-run (`1,150` rows), summary, provenance, and 8/8 validation receipts (mirrored under `third_order_share_sweep/` for link stability).
+- `choice_set_probe_50seed/` — 50-seed paired choice-set overlap & Round-60 entry concentration diagnostic (`seeds 20260426–20260475`, `6,000` sampled pairs/tier on frozen `82ac982`, extending the original 3-seed probe archived in `choice_set_probe/`).
+- `layer4_crossed_c8fh/` — 4-cell × 50-seed follow-up crossed Layer 4 opportunity creation × `REAL_NF_C8FH` verification (`200` markets + anchor exact within float64 precision).
 
 To immediately verify the archived Round 3 manifests, regression suite, and choice-set overlap diagnostic inside a **fresh standalone clone** of `GlimpseABM.jl` (no raw `results/` or monorepo `manuscript/` directory required):
 

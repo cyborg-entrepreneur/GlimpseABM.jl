@@ -106,7 +106,7 @@ scripts/                          # All 6 core 50-seed production suites, probes
 test/                             # 3,080 Julia + 16 Python regression checks
 arc/                              # Path-parameterized Slurm HPC launch contract
 manifests/
-  r3_20261213_v2/                 # Certified R3 manifests, SHA-256 digests, 88/88 replay, Core Suite #6 & layer4_crossed_c8fh/
+  r3_20261213_v2/                 # Certified R3 manifests, SHA-256 digests, 88/88 replay, Core Suite #6, choice_set_probe_50seed/ & layer4_crossed_c8fh/
   r2_20260720_v1/                 # Preserved historical Round 2 (July 20, 2026) manifests
 audit/
   README.md                       # Chronological index, sign-off table & 4 non-blocking Should Fix items

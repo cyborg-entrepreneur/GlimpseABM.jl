@@ -1,0 +1,2 @@
+run_tag,canonical_engine_commit,public_repo_commit,julia_version,n_seeds,seed_min,seed_max,n_agents,n_rounds,pairs_per_tier_round_seed,total_pairs_per_tier,elapsed_seconds
+flux_r3_20261213_v2,82ac982,81f5c6d0f5d6950129c980d7a070f917e44ad5a3,julia version 1.12.3,50,20260426,20260475,1000,60,30,6000,284.4

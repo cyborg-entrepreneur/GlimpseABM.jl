@@ -94,10 +94,10 @@ Because *Into the Flux* preceded the October 2026 `study/` filename scaffold, th
 
 | Prospective Template File | *Into the Flux* (`GlimpseABM.jl` / Submission Package) Equivalent |
 |---|---|
-| `02c_THEORY_BRIEF.md` | Manuscript Theory section + Round 3 Point-by-Point Response (Layers 1–3 synthesis) + `docs/supplementary_appendices.docx` |
+| `02c_THEORY_BRIEF.md` | Manuscript Theory section + Round 3 Response Letter (Four-Layer GPS synthesis, Tables R1.1–R1.9) + `docs/supplementary_appendices.docx` |
 | `02d_MODEL_SPEC.md` | `docs/glimpse-model-v5.md` *(synced to `82ac982` and audited directly in Audit 3: Mechanism Fidelity)* + `docs/supplementary_appendices.docx` (Appendix A) |
 | `05_ANOMALIES.md` | `AUDIT_CORRECTIONS.md` + `audit/COMMIT_HISTORY_NOTES.md` + Round 1→3 Forensic Error & Quantitative Impact Ledger (`.docx`) |
 | `07_INTERPRETATION.md` | Manuscript Results & Discussion + `manifests/r3_20261213_v2/{r3_numbers_registry.json, table6_strategic_anticipation.csv, table7_third_order_gps.csv}` |
 | `04_AUDIT_REPORT.md` & `study/audit/` | `audit/README.md`, `audit/r3_codex_audit_20261213/`, and `audit/r3_codex_reaudit_20261213/` *(all 5 dimensions, raw prompts, raw reports, 5/5 0-Blocking sign-offs)* |
-| Two-Command Cryptographic & Replay Verifiers | `python3 scripts/audit_r3_exhibits_and_docx.py --check-manifests` (`93/93` source & `49/49` exhibit SHA-256 digests) and `python3 scripts/verify_r3_seed_replay.py` (`88/88 + 4/4` live replays PASS) |
+| Two-Command Cryptographic & Replay Verifiers | Fresh-clone: `python3 scripts/audit_r3_exhibits_and_docx.py --check-manifests` (`93/93` source & `49/49` exhibit SHA-256 digests) and `julia --project=. --threads=auto test/runtests.jl` (`3,080` tests); raw ARC replay: `python3 scripts/verify_r3_seed_replay.py --run-tag flux_r3_20261213_v2 --allow-commit-mismatch` (`88/88 + 4/4` archived in `manifests/r3_20261213_v2/seed_replay_verification.csv`) |
 | Upstream-Only Prospective Files (`STATE.md`, `00`, `01a–01f`, `02a–02b`, `03_SPEC_TRACE`, `06_FREEZE.json`) | *Prospective October 2026 extensions distilled from Into the Flux for subsequent studies* (not retroactively created as `study/` files in `GlimpseABM.jl`) |
